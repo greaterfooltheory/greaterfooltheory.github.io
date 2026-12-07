@@ -818,7 +818,7 @@ $("hall").addEventListener("click", async e => {
   const intent = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(site)}`;
   // computers: open X straight away (before anything slow, so the browser doesn't block it), then save the picture
   let xWin = null;
-  if (b.dataset.act === "post" && !isPhone) xWin = window.open(intent, "_blank", "noopener");
+  if (b.dataset.act === "post" && !isPhone) { window.open(intent, "_blank", "noopener"); xWin = true; }
   b.disabled = true;
   try {
     const f = await memeFile(src);
