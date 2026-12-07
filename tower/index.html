@@ -3,9 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Tower of Fools (prototype)</title>
+<title>Tower of Fools | Greater Fool Theory</title>
+<meta property="og:title" content="Tower of Fools: stack the greater fools, win SOL">
+<meta property="og:image" content="https://greaterfooltheory.fun/assets/og-fool.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Spectral:wght@400;600&display=swap" rel="stylesheet">
+<script src="../config.js?v=4"></script>
+<script src="game-core.js?v=1"></script>
 <style>
 :root{--parch:#f2e4c4;--ink:#2b1d12;--ink2:#5a4330;--plum:#6a2647;--emerald:#2e5a3a;--gold:#c9952e}
 *{box-sizing:border-box}
@@ -42,6 +48,22 @@ ol.lb li:first-child{border-top:0}
 ol.lb li.top{background:rgba(201,149,46,.25);font-weight:600}
 ol.lb li.you{background:var(--gold);font-weight:600}
 @media (max-width:820px){.grid{grid-template-columns:1fr}}
+
+.entry{border:2px dashed var(--ink2);border-radius:12px;padding:14px;background:rgba(255,250,236,.5);margin-bottom:16px}
+.entry h3{font-size:26px;margin-bottom:6px}
+.entry label{display:block;font-size:14px;color:var(--ink2);margin:8px 0 4px}
+.entry input{width:100%;font:16px Spectral,serif;border:2px solid var(--ink);border-radius:10px;padding:8px 10px;background:#fbf3df;color:var(--ink)}
+.entry input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.status{margin-top:8px;font-size:15px;min-height:1.4em}
+.status.ok{color:var(--emerald);font-weight:600} .status.bad{color:#9b2a1f}
+.me{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.me .who{font:20px "IM Fell English",serif}
+.linkbtn{background:none;border:0;color:var(--ink2);text-decoration:underline;cursor:pointer;font:14px Spectral,serif;padding:4px}
+ol.lb a{color:inherit;text-decoration:none} ol.lb a:hover{text-decoration:underline}
+.lbhead{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 6px}
+.lbhead h3{font-size:24px}
+.yourrank{font:italic 16px "IM Fell English",serif;color:var(--plum)}
+.result{font:20px "IM Fell English",serif;color:var(--plum);min-height:1.5em;margin-top:4px}
 </style>
 </head>
 <body>
@@ -49,7 +71,6 @@ ol.lb li.you{background:var(--gold);font-weight:600}
   <div class="chap">Chapter the Second</div>
   <h1>Tower of Fools</h1>
   <p class="sub">Every greater fool stands on the shoulders of the last. Drop each jester onto the tower. Land off-centre and it leans. Lean too far and the whole thing comes down.</p>
-  <span class="proto">Prototype: sample leaderboard, nothing is saved</span>
   <div class="grid">
     <div>
       <div class="stagewrap" id="wrap">
@@ -62,34 +83,45 @@ ol.lb li.you{background:var(--gold);font-weight:600}
         <div class="overlay hidden" id="endOv"><div>
           <h2 id="endTitle">The tower fell.</h2>
           <p id="endText"></p>
+          <div class="result" id="result" aria-live="polite"></div>
           <button class="btn gold" id="againBtn" type="button">Build again</button>
           <button class="btn green" id="shareBtn" type="button">Post on X</button>
         </div></div>
       </div>
-      <p class="note">Tap the game or press Space to drop. <button class="btn" id="muteBtn" type="button" style="padding:4px 12px;font-size:14px;margin-left:6px">Sound on</button></p>
+      <p class="note">Tap the game or press Space to drop. <button class="btn" id="muteBtn" type="button" style="padding:4px 12px;font-size:14px;margin-left:6px">Sound on</button> <a href="../#games" style="margin-left:6px">Back to the site</a></p>
     </div>
     <aside class="side">
-      <h3>How it works</h3>
-      <ol class="how">
-        <li>A fool swings at the top. Tap to drop him.</li>
-        <li>He has to land on the fool below. Miss completely and he falls off.</li>
-        <li>Every fool is bigger and heavier, so the tower gets top-heavy. Stack badly and it topples.</li>
-        <li>Your score is how many fools you stacked. Best tower over 3 days wins.</li>
-      </ol>
+      <div class="entry" id="entryBox">
+        <form id="entryForm">
+          <h3>Enter the contest</h3>
+          <label for="h">Your X handle</label><input id="h" placeholder="@yourhandle" maxlength="16" autocomplete="off" spellcheck="false" required>
+          <label for="w">Your Solana wallet (must hold $10+ of $GFT)</label><input id="w" placeholder="Paste your wallet address" autocomplete="off" spellcheck="false" required>
+          <div class="row" style="margin-top:12px"><button class="btn gold" id="enterBtn" type="submit">Check and enter</button></div>
+          <div class="status" id="entryStatus" aria-live="polite"></div>
+        </form>
+      </div>
+      <div class="entry hidden" id="meBox">
+        <div class="me"><span class="who" id="meWho"></span><button class="linkbtn" id="changeBtn" type="button">Change</button></div>
+        <div class="status ok" id="meHold"></div>
+      </div>
       <div class="prize"><div><b>5 SOL</b>1st</div><div><b>3 SOL</b>2nd</div><div><b>2 SOL</b>3rd</div></div>
-      <div class="timer">Ends in 2d 14h 22m</div>
-      <ol class="lb" id="lb"></ol>
-      <p class="note">Holders of $50+ of $GFT only. Best tower counts.</p>
+      <div class="timer" id="timer"></div>
+      <div class="lbhead"><h3>Leaderboard</h3><span class="yourrank" id="yourRank"></span></div>
+      <ol class="lb" id="lb"><li><span>Loading&hellip;</span></li></ol>
+      <p class="note">Best tower counts. Prizes go to the wallet you entered. Top 3 must still hold $10+ of $GFT when it ends, and top runs are replayed and checked before paying out. Anyone can practise without entering.</p>
     </aside>
   </div>
 </main>
 <script>
 (() => {
-const cv = document.getElementById("c"), g = cv.getContext("2d");
-const W = cv.width, H = cv.height, BH = 58, GROUND = H - 70;
+const C = window.GFT || {}, Core = window.TowerCore;
+const $ = id => document.getElementById(id);
+const cv = $("c"), g = cv.getContext("2d");
+const W = Core.W, H = Core.H, BH = Core.BH, GROUND = Core.GROUND;
 const HATS = [["#6a2647","#2e5a3a"],["#2e5a3a","#c9952e"],["#c9952e","#6a2647"],["#3d4f6b","#6a2647"],["#8a6420","#2e5a3a"]];
-const sample = [["chartguy",41],["degenlord",36],["bagboy",31],["fomofool",27],["apejester",22],["moonmaxi",18],["exitbaron",14],["pumpking",11]];
-let blocks, cur, falling, debris, camY, camTarget, state, best = 0, perfect = 0, msg = null, t = 0, shake = 0, parts = [], caption = null;
+const SB = C.SUPABASE_URL, KEY = C.SUPABASE_KEY, HDR = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
+const rpc = (fn, body) => fetch(`${SB}/rest/v1/rpc/${fn}`, { method: "POST", headers: HDR, body: JSON.stringify(body) });
+let S = null, debris = [], parts = [], camY = 0, camTarget = 0, best = 0, msg = null, caption = null, shake = 0, t = 0, faces = [];
 const STARS = Array.from({length:90}, () => ({x: Math.random()*W, y: Math.random(), r: Math.random()*1.4+.3, tw: Math.random()*6}));
 const CAPS = {5:"The townsfolk gather to watch.",10:"A greater fool appears, wearing a crown.",15:"The tower reaches the clouds.",20:"Night falls. The fools keep climbing.",30:"The stars have never seen such fools.",40:"Legends will speak of this tower."};
 // ---------- sound (made in the browser, no files) ----------
@@ -102,62 +134,127 @@ const sBell = k => { [1, 2.76, 5.4].forEach((m,i) => tone(880*Math.pow(1.06,Math
 const sCrash = () => { noise(1.1, .5, 700); tone(90, .9, "triangle", .25, .4); };
 const sMiss = () => tone(420, .5, "triangle", .18, .3);
 
-const widthFor = n => Math.min(150, 64 + n * 3.2);
-function reset(){
-  blocks = [{x: W/2, w: 170, y: GROUND, base: true}]; // stone plinth
-  debris = []; parts = []; falling = null; camY = 0; camTarget = 0; perfect = 0; msg = null; caption = null; shake = 0;
-  spawn();
+// ---------- player ----------
+let me = null; try { me = JSON.parse(localStorage.getItem("gft_tower_me") || "null"); } catch {}
+const cleanHandle = s => (s||"").trim().replace(/^@+/,"").replace(/[^A-Za-z0-9_]/g,"").slice(0,15);
+const validWallet = w => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
+const RPCS = ["https://solana-rpc.publicnode.com","https://api.mainnet-beta.solana.com"];
+async function tokenBalance(wallet){
+  for (const url of RPCS) {
+    try {
+      const r = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({jsonrpc:"2.0",id:1,method:"getTokenAccountsByOwner",params:[wallet,{mint:C.CA},{encoding:"jsonParsed"}]}) });
+      const j = await r.json(); if (j.error) throw new Error(j.error.message);
+      return j.result.value.reduce((s,a) => s + (a.account.data.parsed.info.tokenAmount.uiAmount || 0), 0);
+    } catch (e) { /* try next */ }
+  }
+  throw new Error("rpc");
 }
-function spawn(){
-  const n = blocks.length;
-  const top = blocks[blocks.length-1];
-  cur = {n, w: widthFor(n), y: top.y - BH - 150, phase: Math.random()*Math.PI*2, speed: 1.6 + Math.min(2.4, n * 0.07), amp: 150};
+async function priceUsd(){
+  const j = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${C.CA}`).then(r => r.json());
+  const pairs = (j.pairs || []).sort((a,b) => (b.liquidity?.usd||0) - (a.liquidity?.usd||0));
+  if (!pairs.length) throw new Error("price");
+  return parseFloat(pairs[0].priceUsd);
 }
-function drop(){
-  if (state !== "play" || !cur || falling) return;
-  falling = {n: cur.n, w: cur.w, x: curX(), y: cur.y, vy: 0};
-  cur = null;
+function showMe(){
+  if (me) { $("entryBox").classList.add("hidden"); $("meBox").classList.remove("hidden"); $("meWho").textContent = "@" + me.handle; $("meHold").textContent = `✓ You're in. Wallet ${me.wallet.slice(0,4)}…${me.wallet.slice(-4)} holds $${me.usd.toFixed(0)} of $GFT.`; }
+  else { $("entryBox").classList.remove("hidden"); $("meBox").classList.add("hidden"); }
 }
-const curX = () => W/2 + Math.sin(cur.phase) * cur.amp;
+$("changeBtn").onclick = () => { me = null; try { localStorage.removeItem("gft_tower_me"); } catch {} showMe(); loadLb(); };
+$("entryForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const handle = cleanHandle($("h").value), wallet = $("w").value.trim(), st = $("entryStatus");
+  st.className = "status";
+  if (!handle) { st.textContent = "Enter your X handle."; st.className = "status bad"; return; }
+  if (!validWallet(wallet)) { st.textContent = "That doesn't look like a Solana wallet address."; st.className = "status bad"; return; }
+  $("enterBtn").disabled = true; st.textContent = "Checking your $GFT…";
+  try {
+    const [bal, px] = await Promise.all([tokenBalance(wallet), priceUsd()]);
+    const usd = bal * px, min = C.MIN_HOLD_USD || 50;
+    if (usd < min) { st.textContent = `That wallet holds $${usd.toFixed(2)} of $GFT. You need at least $${min}.`; st.className = "status bad"; return; }
+    const r = await rpc("gft_join", { p_handle: handle, p_wallet: wallet });
+    const res = await r.json();
+    if (!r.ok) throw new Error("join");
+    if (res === "handle_taken") { st.textContent = "That X handle is already entered with a different wallet."; st.className = "status bad"; return; }
+    if (res === "wallet_taken") { st.textContent = "That wallet is already entered with a different X handle."; st.className = "status bad"; return; }
+    me = { handle, wallet, usd }; try { localStorage.setItem("gft_tower_me", JSON.stringify(me)); } catch {}
+    showMe(); loadLb(); toastResult("You're in. Every tower you build now counts.");
+  } catch (err) { st.textContent = "Couldn't check right now. Try again in a minute."; st.className = "status bad"; }
+  finally { $("enterBtn").disabled = false; }
+});
+function toastResult(s){ $("result").textContent = s; }
 
-function land(){
-  const top = blocks[blocks.length-1], f = falling; falling = null;
-  const overlap = Math.min(f.x + f.w/2, top.x + top.w/2) - Math.max(f.x - f.w/2, top.x - top.w/2);
-  if (overlap <= 0) { // missed entirely
-    debris.push({x:f.x, y:top.y - BH, w:f.w, n:f.n, vx:(f.x > top.x ? 2 : -2), vy:-2, a:0, va:(f.x > top.x ? .06 : -.06)});
-    sMiss(); return gameOver("He missed the tower.");
-  }
-  let x = f.x;
-  if (Math.abs(x - top.x) < 6) { x = top.x; perfect++; msg = {text: perfect > 1 ? `Perfect x${perfect}!` : "Perfect!", life: 55}; sBell(perfect); burst(x, top.y - BH*0.3, 18, true); }
-  else { perfect = 0; sThud(); }
-  burst(x, top.y, 8, false);
-  blocks.push({x, w: f.w, y: top.y - BH, n: f.n, face: Math.floor(Math.random()*3)});
-  const sc = blocks.length - 1; if (CAPS[sc]) caption = {text: CAPS[sc], life: 170};
-  // stability: for each level, centre of mass of everything above must sit on that block
-  for (let i = blocks.length - 2; i >= 0; i--) {
-    let m = 0, mx = 0;
-    for (let j = i + 1; j < blocks.length; j++) { const wt = blocks[j].w; m += wt; mx += blocks[j].x * wt; }
-    const com = mx / m, b = blocks[i];
-    if (com < b.x - b.w/2 || com > b.x + b.w/2) { topple(i, com > b.x ? 1 : -1); return; }
-  }
-  camTarget = Math.max(0, (blocks.length - 6) * BH);
-  spawn();
+// ---------- leaderboard + timer ----------
+let contest = null;
+async function loadLb(){
+  try {
+    const rows = await fetch(`${SB}/rest/v1/gft_leaderboard?select=handle,best&limit=100`, { headers: HDR }).then(r => r.json());
+    if (!Array.isArray(rows)) throw new Error();
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    if (!rows.length) { $("lb").innerHTML = `<li><span>No towers yet. Be the first fool.</span></li>`; $("yourRank").textContent = ""; return; }
+    $("lb").innerHTML = rows.slice(0,10).map((r,i) => `<li class="${me && r.handle.toLowerCase()===me.handle.toLowerCase() ? "you" : i<3 ? "top" : ""}"><a href="https://x.com/${esc(r.handle)}" target="_blank" rel="noopener">${i+1}. @${esc(r.handle)}</a><span>${r.best} ${r.best===1?"fool":"fools"}</span></li>`).join("");
+    const mine = me ? rows.findIndex(r => r.handle.toLowerCase() === me.handle.toLowerCase()) : -1;
+    $("yourRank").textContent = mine >= 0 ? `You're #${mine+1}` : "";
+  } catch { $("lb").innerHTML = `<li><span>Leaderboard couldn't load.</span></li>`; }
 }
-function topple(i, dir){
-  const fallen = blocks.splice(i + 1);
-  fallen.forEach((b, k) => debris.push({x:b.x, y:b.y, w:b.w, n:b.n, face:b.face, vx: dir * (1.5 + k*0.4), vy: -1 - Math.random(), a: 0, va: dir * (0.02 + k*0.006)}));
-  shake = 22; sCrash(); gameOver("The tower toppled.");
+async function loadContest(){
+  try { const r = await fetch(`${SB}/rest/v1/gft_contest_public?select=start_at,end_at&limit=1`, { headers: HDR }).then(r => r.json()); contest = r && r[0] || null; } catch { contest = null; }
+  tickTimer(); setInterval(tickTimer, 1000);
+}
+function tickTimer(){
+  const el = $("timer"), now = Date.now();
+  if (!contest || !contest.start_at) { el.textContent = "Contest starts soon. Practise now."; return; }
+  const s = Date.parse(contest.start_at), e = Date.parse(contest.end_at);
+  const fmt = ms => { const d = Math.floor(ms/864e5), h = Math.floor(ms%864e5/36e5), m = Math.floor(ms%36e5/6e4), sec = Math.floor(ms%6e4/1e3); return `${d}d ${h}h ${m}m ${sec}s`; };
+  if (now < s) el.textContent = `Contest starts in ${fmt(s-now)}`;
+  else if (now < e) el.textContent = `Ends in ${fmt(e-now)}`;
+  else el.textContent = "The contest has ended. Winners announced on X.";
+}
+
+// ---------- game loop ----------
+function start(){
+  ac();
+  const seed = (Math.random()*2**31)|0;
+  S = Core.createSim(seed); debris = []; parts = []; camY = 0; camTarget = 0; msg = null; caption = null; shake = 0; faces = [];
+  $("startOv").classList.add("hidden"); $("endOv").classList.add("hidden"); $("result").textContent = "";
 }
 function burst(x, y, n, gold){ for (let i=0;i<n;i++) parts.push({x, y, vx:(Math.random()-.5)*(gold?7:4), vy:gold?-Math.random()*6-2:-Math.random()*2, r:gold?4:3+Math.random()*3, c:gold?"#d9a441":"rgba(150,130,100,.7)", life:gold?50:30, g:gold?.25:.05}); }
-function gameOver(title){
-  state = "over";
-  const score = blocks.length - 1; best = Math.max(best, score); drawLb();
+function handleEvents(){
+  while (S.events.length) {
+    const ev = S.events.shift();
+    if (ev.type === "perfect") { msg = {text: ev.combo > 1 ? `Perfect x${ev.combo}!` : "Perfect!", life: 55}; sBell(ev.combo); burst(ev.x, ev.y - BH*0.3, 18, true); burst(ev.x, ev.y, 8, false); }
+    if (ev.type === "land") { sThud(); burst(ev.x, ev.y, 8, false); }
+    if (ev.type === "stacked") { faces[ev.score] = Math.floor(Math.random()*3); if (CAPS[ev.score]) caption = {text: CAPS[ev.score], life: 170}; camTarget = Math.max(0, (S.blocks.length - 6) * BH); }
+    if (ev.type === "miss") { sMiss(); debris.push({...ev.block, vx: ev.dir*2, vy: -2, a: 0, va: ev.dir*.06}); over("He missed the tower."); }
+    if (ev.type === "topple") { shake = 22; sCrash(); ev.fallen.forEach((b,k) => debris.push({x:b.x, y:b.y, w:b.w, n:b.n, face: faces[k] || 0, vx: ev.dir*(1.5+k*.4), vy: -1-Math.random(), a: 0, va: ev.dir*(.02+k*.006)})); over("The tower toppled."); }
+  }
+}
+async function over(title){
+  const score = S.score(); best = Math.max(best, score);
+  const run = { seed: S.seed, drops: S.drops.slice(), score };
   setTimeout(() => {
-    document.getElementById("endTitle").textContent = title;
-    document.getElementById("endText").textContent = `You stacked ${score} ${score===1?"fool":"fools"}. Best: ${best}.`;
-    document.getElementById("endOv").classList.remove("hidden");
-    document.getElementById("againBtn").focus();
-  }, 1300);
+    $("endTitle").textContent = title;
+    $("endText").textContent = `You stacked ${score} ${score===1?"fool":"fools"}. Your best: ${best}.`;
+    $("endOv").classList.remove("hidden"); $("againBtn").focus();
+  }, 1200);
+  if (!me) { toastResult("Practice run. Enter the contest to get on the leaderboard."); return; }
+  try {
+    const r = await rpc("gft_submit_run", { p_handle: me.handle, p_wallet: me.wallet, p_seed: run.seed, p_drops: run.drops, p_score: run.score });
+    const res = await r.json();
+    if (!r.ok) throw new Error();
+    await loadLb();
+    toastResult(res && res.best ? `Saved. Your best tower: ${res.best} ${res.best===1?"fool":"fools"}.` : "Saved.");
+  } catch { toastResult("Couldn't save that run. Check your connection."); }
+}
+let acc = 0, last = performance.now();
+function loop(now){
+  acc += Math.min(250, now - last); last = now;
+  while (acc >= 1000/60) { if (S && S.state === "play") { S.step(); handleEvents(); } updateFx(); acc -= 1000/60; }
+  render(); requestAnimationFrame(loop);
+}
+function updateFx(){
+  debris.forEach(d => { d.vy += 0.5; d.x += d.vx; d.y += d.vy; d.a += d.va; }); debris = debris.filter(d => d.y < GROUND + 600);
+  parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life--; }); parts = parts.filter(p => p.life > 0);
+  camY += (camTarget - camY) * 0.08;
 }
 
 // ---------- drawing ----------
@@ -201,6 +298,7 @@ function jester(x, y, w, n, angle, face = 0){
   if (n > 0 && n % 10 === 0) { g.fillStyle = "#e0b04a"; g.beginPath(); g.moveTo(-9, hy-9); g.lineTo(-9, hy-17); g.lineTo(-4.5, hy-12); g.lineTo(0, hy-19); g.lineTo(4.5, hy-12); g.lineTo(9, hy-17); g.lineTo(9, hy-9); g.closePath(); g.fill(); g.stroke(); }
   g.restore();
 }
+
 const mix = (c1, c2, k) => { const p = h => [1,3,5].map(i => parseInt(h.substr(i,2),16)); const A=p(c1),B=p(c2); return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join(",")})`; };
 function skyAt(h){ // h = height climbed in px
   const stops = [[0,"#c8dbe8","#f2e4c4"],[500,"#9fc0db","#f4dcb0"],[950,"#e9a77a","#f6d39a"],[1400,"#4a3d6b","#b07a7a"],[1900,"#1b1a3a","#3b2f5a"],[99999,"#0d0d24","#1b1a3a"]];
@@ -244,33 +342,29 @@ function paper(){ // parchment grain + vignette over everything
     const vg = x.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(70,40,15,.35)"); x.fillStyle = vg; x.fillRect(0,0,W,H); paper.c = c; }
   g.drawImage(paper.c, 0, 0);
 }
+
 function render(){
   t++;
+  const blocks = S ? S.blocks : [{x: W/2, w: 170, y: GROUND, base: true}];
   g.save(); if (shake > 0) { g.translate((Math.random()-.5)*shake, (Math.random()-.5)*shake); shake *= 0.9; if (shake < .5) shake = 0; }
   background();
   g.save(); g.translate(0, camY);
-  // ground + plinth
   g.fillStyle = "#a89b77"; g.fillRect(-10, GROUND + BH, W + 20, 200);
   const p = blocks[0];
   g.fillStyle = "#cbbf9d"; g.strokeStyle = "#2b1d12"; g.lineWidth = 2;
   g.beginPath(); g.roundRect(p.x - p.w/2, p.y, p.w, BH, 4); g.fill(); g.stroke();
   g.strokeStyle = "rgba(43,29,18,.35)"; for (let k = 1; k < 3; k++) { g.beginPath(); g.moveTo(p.x - p.w/2, p.y + k*BH/3); g.lineTo(p.x + p.w/2, p.y + k*BH/3); g.stroke(); }
-  // lean wobble: proportional to how off-centre the tower is
   let lean = 0; if (blocks.length > 2) { let m=0,mx=0; for (let j=1;j<blocks.length;j++){m+=blocks[j].w;mx+=blocks[j].x*blocks[j].w;} lean = (mx/m - p.x) / 900; }
-  const sway = state === "play" ? Math.sin(t*0.05) * Math.min(0.03, Math.abs(lean)*0.6 + blocks.length*0.0006) + lean*0.15 : 0;
+  const sway = S && S.state === "play" ? Math.sin(t*0.05) * Math.min(0.03, Math.abs(lean)*0.6 + blocks.length*0.0006) + lean*0.15 : 0;
   g.save(); g.translate(p.x, p.y); g.rotate(sway); g.translate(-p.x, -p.y);
-  for (let i = 1; i < blocks.length; i++) jester(blocks[i].x, blocks[i].y, blocks[i].w, blocks[i].n, 0, blocks[i].face);
+  for (let i = 1; i < blocks.length; i++) jester(blocks[i].x, blocks[i].y, blocks[i].w, blocks[i].n, 0, faces[i] || 0);
   g.restore();
-  // swinging fool + rope
-  if (cur) { const x = curX(); g.strokeStyle = "#5a4330"; g.lineWidth = 2; g.beginPath(); g.moveTo(W/2, cur.y - 400); g.lineTo(x, cur.y); g.stroke(); jester(x, cur.y, cur.w, cur.n); }
-  if (falling) jester(falling.x, falling.y, falling.w, falling.n);
+  if (S && S.cur) { const x = S.curX(); g.strokeStyle = "#5a4330"; g.lineWidth = 2; g.beginPath(); g.moveTo(W/2, S.cur.y - 400); g.lineTo(x, S.cur.y); g.stroke(); jester(x, S.cur.y, S.cur.w, S.cur.n); }
+  if (S && S.falling) jester(S.falling.x, S.falling.y, S.falling.w, S.falling.n);
   debris.forEach(d => jester(d.x, d.y, d.w, d.n, d.a, d.face||0));
-  parts.forEach(p => { g.globalAlpha = Math.max(0, p.life/40); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
-  g.restore();
-  g.restore();
+  parts.forEach(q => { g.globalAlpha = Math.max(0, q.life/40); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  g.restore(); g.restore();
   paper();
-  // HUD
-  // ribbon banner with the score
   const sc = blocks.length - 1, label = `${sc} ${sc === 1 ? "fool" : "fools"}`;
   g.save(); g.translate(W/2, 34);
   g.fillStyle = "#7a2e52"; g.strokeStyle = "#2b1d12"; g.lineWidth = 2;
@@ -280,36 +374,21 @@ function render(){
   g.restore(); g.textBaseline = "alphabetic";
   g.font = 'italic 16px "IM Fell English", Georgia, serif'; g.fillStyle = camY > 1250 ? "#e9dcbc" : "#5a4330"; g.textAlign = "center"; g.fillText(`Best ${best}`, W/2, 74);
   if (caption && caption.life > 0) { g.globalAlpha = Math.min(1, caption.life/30, (170-caption.life)/20+0.001); g.fillStyle = camY > 1250 ? "#f6e3b0" : "#2b1d12"; g.font = 'italic 21px "IM Fell English", Georgia, serif'; g.fillText(caption.text, W/2, 102); g.globalAlpha = 1; caption.life--; }
-  if (msg && msg.life > 0) { g.textAlign = "center"; g.globalAlpha = Math.min(1, msg.life/20); g.fillStyle = "#6a2647"; g.font = '34px "IM Fell English", Georgia, serif'; g.fillText(msg.text, W/2, 140); g.globalAlpha = 1; msg.life--; }
+  if (msg && msg.life > 0) { g.globalAlpha = Math.min(1, msg.life/20); g.fillStyle = camY > 1250 ? "#f6e3b0" : "#6a2647"; g.font = '34px "IM Fell English", Georgia, serif'; g.fillText(msg.text, W/2, 140); g.globalAlpha = 1; msg.life--; }
 }
-function update(){
-  if (cur) cur.phase += cur.speed * 0.02;
-  if (falling) {
-    falling.vy += 0.9; falling.y += falling.vy;
-    const top = blocks[blocks.length-1];
-    if (falling.y >= top.y - BH) { falling.y = top.y - BH; land(); }
-  }
-  debris.forEach(d => { d.vy += 0.5; d.x += d.vx; d.y += d.vy; d.a += d.va; });
-  debris = debris.filter(d => d.y < GROUND + 600);
-  parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life--; }); parts = parts.filter(p => p.life > 0);
-  camY += (camTarget - camY) * 0.08;
-}
-function loop(){ update(); render(); requestAnimationFrame(loop); }
 
-function drawLb(){
-  const rows = sample.map(([h,s]) => ({h,s})); if (best > 0) rows.push({h:"you", s:best, you:true});
-  rows.sort((a,b) => b.s - a.s);
-  document.getElementById("lb").innerHTML = rows.slice(0,10).map((r,i) => `<li class="${r.you?"you":i<3?"top":""}"><span>${i+1}. @${r.h}</span><span>${r.s} fools</span></li>`).join("");
-}
-function start(){ ac(); reset(); state = "play"; document.getElementById("startOv").classList.add("hidden"); document.getElementById("endOv").classList.add("hidden"); }
-document.getElementById("startBtn").onclick = e => { e.stopPropagation(); start(); };
-document.getElementById("againBtn").onclick = e => { e.stopPropagation(); start(); };
-document.getElementById("shareBtn").onclick = e => { e.stopPropagation(); window.open(`https://x.com/intent/post?text=${encodeURIComponent(`I stacked ${best} greater fools on top of each other before the tower came down.\n\nBeat my tower, fool.\n\n$GFT`)}&url=${encodeURIComponent("https://greaterfooltheory.fun")}`, "_blank", "noopener"); };
-document.getElementById("wrap").addEventListener("pointerdown", e => { if (e.target.closest("button")) return; drop(); });
-addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); drop(); } });
-document.getElementById("muteBtn").onclick = e => { muted = !muted; e.target.textContent = muted ? "Sound off" : "Sound on"; };
-reset(); state = "idle"; drawLb(); loop();
-if (location.search.includes("debug")) window.__tof = { cur: () => cur, top: () => blocks[blocks.length-1], x: () => cur && curX(), falling: () => falling, state: () => state };
+$("startBtn").onclick = e => { e.stopPropagation(); start(); };
+$("againBtn").onclick = e => { e.stopPropagation(); start(); };
+$("shareBtn").onclick = e => { e.stopPropagation(); const n = S ? S.score() : best;
+  let text = `I stacked ${n} greater fools on top of each other before the tower came down.\n\nBeat my tower, fool. Top 3 win SOL.\n\n${C.TICKER||"$GFT"}`;
+  window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent("https://greaterfooltheory.fun/tower/")}`, "_blank", "noopener"); };
+$("wrap").addEventListener("pointerdown", e => { if (e.target.closest("button")) return; if (S) S.drop(); });
+addEventListener("keydown", e => { if (e.code === "Space" && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); if (S) S.drop(); } });
+$("muteBtn").onclick = e => { muted = !muted; e.target.textContent = muted ? "Sound off" : "Sound on"; };
+if (me) $("h").value = "@" + me.handle;
+showMe(); loadLb(); loadContest(); setInterval(loadLb, 30000);
+requestAnimationFrame(loop);
+if (location.search.includes("debug")) window.__tof = { S: () => S };
 })();
 </script>
 </body>

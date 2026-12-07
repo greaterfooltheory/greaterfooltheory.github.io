@@ -230,6 +230,9 @@ dialog.memedlg::backdrop{background:rgba(30,18,10,.6)}
 .game .plate img{aspect-ratio:16/10;object-fit:cover}
 .game h3{font-size:32px;margin:18px 0 8px}
 .game p{margin:0;color:var(--ink2)}
+.tower-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:34px;align-items:center;margin-top:24px}
+.tower-card h3{font-size:40px}
+@media (max-width:860px){.tower-card{grid-template-columns:minmax(0,1fr)}}
 .soon{display:grid;place-items:center;padding:60px 0 20px}
 .stamp-big{transform:rotate(-6deg);font:clamp(40px,7vw,72px) "IM Fell English SC",serif;color:var(--red);border:5px double var(--red);border-radius:10px;padding:10px 36px;letter-spacing:.04em}
 .stamp{position:absolute;top:24px;right:18px;transform:rotate(-9deg);font:26px "IM Fell English SC",serif;color:var(--red);
@@ -398,7 +401,16 @@ footer .small{font-size:14px;color:var(--ink2);margin-top:14px}
         <div class="chap">Chapter the Second</div>
         <h2 style="text-align:center">Games</h2>
         
-        <div class="soon"><div class="stamp-big">Coming soon</div></div>
+        <div class="tower-card">
+          <div class="plate"><img src="assets/story3.jpg" alt="An endless line of jesters climbing a staircase into the clouds" loading="lazy"></div>
+          <div>
+            <h3>Tower of Fools</h3>
+            <p class="lead" style="margin:8px 0 14px">Every greater fool stands on the shoulders of the last. Drop each jester onto the tower, land them dead centre, and don't let it topple.</p>
+            <p style="margin:0 0 6px"><b>3-day contest: 10 SOL in prizes.</b> 1st 5 SOL, 2nd 3 SOL, 3rd 2 SOL.</p>
+            <p class="lead" style="margin:0 0 16px">Enter with your X handle and a wallet holding $10+ of $GFT. Ends Thursday 10 December, 6pm UK time.</p>
+            <a class="btn gold" href="tower/">Play Tower of Fools</a>
+          </div>
+        </div>
       </section>
 
       <!-- MEMES -->

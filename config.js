@@ -8,5 +8,6 @@ window.GFT = {
   // meme uploads (public publishable key only)
   SUPABASE_URL: "https://aghdonrkjvyzkzreyhja.supabase.co",
   SUPABASE_KEY: "sb_publishable_DNqyl_skMDLOqOaGRC5-sQ_gcU-qein",
-  MEME_BUCKET: "gft-memes"
+  MEME_BUCKET: "gft-memes",
+  MIN_HOLD_USD: 10          // Tower of Fools contest entry
 };
