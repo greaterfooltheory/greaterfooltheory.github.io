@@ -139,15 +139,26 @@ let me = null; try { me = JSON.parse(localStorage.getItem("gft_tower_me") || "nu
 const cleanHandle = s => (s||"").trim().replace(/^@+/,"").replace(/[^A-Za-z0-9_]/g,"").slice(0,15);
 const validWallet = w => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
 const RPCS = ["https://solana-rpc.publicnode.com","https://api.mainnet-beta.solana.com"];
-async function tokenBalance(wallet){
+const ATA_PROGRAM = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
+let web3 = null;
+async function rpcCall(method, params){
+  let last;
   for (const url of RPCS) {
-    try {
-      const r = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({jsonrpc:"2.0",id:1,method:"getTokenAccountsByOwner",params:[wallet,{mint:C.CA},{encoding:"jsonParsed"}]}) });
-      const j = await r.json(); if (j.error) throw new Error(j.error.message);
-      return j.result.value.reduce((s,a) => s + (a.account.data.parsed.info.tokenAmount.uiAmount || 0), 0);
-    } catch (e) { /* try next */ }
+    try { const j = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({jsonrpc:"2.0",id:1,method,params}) }).then(r => r.json());
+      if (j.error) throw new Error(j.error.message); return j.result; } catch (e) { last = e; }
   }
-  throw new Error("rpc");
+  throw last || new Error("rpc");
+}
+// Balance of $GFT in the wallet's main token account (the one every wallet app uses)
+async function tokenBalance(wallet){
+  if (!web3) web3 = await import("https://cdn.jsdelivr.net/npm/@solana/web3.js@1.95.3/+esm");
+  const { PublicKey } = web3;
+  const mint = await rpcCall("getAccountInfo", [C.CA, {encoding:"base64"}]);
+  const prog = mint.value.owner;
+  const ata = PublicKey.findProgramAddressSync([new PublicKey(wallet).toBuffer(), new PublicKey(prog).toBuffer(), new PublicKey(C.CA).toBuffer()], new PublicKey(ATA_PROGRAM))[0].toBase58();
+  const acc = await rpcCall("getAccountInfo", [ata, {encoding:"jsonParsed"}]);
+  if (!acc.value) return 0;
+  return acc.value.data.parsed.info.tokenAmount.uiAmount || 0;
 }
 async function priceUsd(){
   const j = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${C.CA}`).then(r => r.json());
