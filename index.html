@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greater Fool Theory ($GFT)</title>
+<meta name="description" content="You can make money buying something worthless, because there's always a greater fool who'll buy it from you at a higher price. $GFT">
+<meta property="og:title" content="Greater Fool Theory ($GFT)">
+<meta property="og:description" content="You're not the fool. The guy after you is.">
+<meta property="og:image" content="https://greaterfooltheory.fun/assets/og-fool.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://greaterfooltheory.fun/">
+<meta property="og:site_name" content="Greater Fool Theory">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://greaterfooltheory.fun/assets/og-fool.jpg">
+<link rel="icon" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="config.js?v=2"></script>
+<style>
+:root{
+  --parch:#f2e4c4; --parch2:#e6d2a6; --parch3:#d9c08c; --ink:#2b1d12; --ink2:#5a4330;
+  --plum:#6a2647; --plum2:#4a1830; --emerald:#2e5a3a; --gold:#c9952e; --gold2:#e8c06a; --red:#9b2a1f;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .10 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:18px/1.65 Spectral,Georgia,serif;background:#3a2618;overflow-x:hidden}
+a{color:var(--plum)}
+h1,h2,h3{font-family:"IM Fell English",Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+.sc{font-family:"IM Fell English SC",Georgia,serif}
+.parch{background-color:var(--parch);background-image:radial-gradient(ellipse at 50% 30%,rgba(255,250,235,.65),transparent 65%),var(--grain)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 16px Spectral,serif;text-decoration:none;cursor:pointer;
+  border:2px solid var(--ink);border-radius:999px;padding:10px 20px;background:transparent;color:var(--ink);white-space:nowrap;
+  box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn.gold{background:var(--gold)} .btn.plum{background:var(--plum);color:#fbefd6} .btn.green{background:var(--emerald);color:#fbefd6}
+.btn[aria-disabled="true"]{opacity:.5;pointer-events:none}
+.hidden{display:none!important}
+.textlink{background:none;border:0;font:italic 16px Spectral,serif;color:var(--ink2);text-decoration:underline;cursor:pointer;padding:6px}
+
+/* ============ LOADER ============ */
+#loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;transition:opacity .7s}
+#loader.out{opacity:0;pointer-events:none}
+.load-inner{width:min(860px,92vw);text-align:center}
+.load-inner svg{width:100%;height:auto;overflow:visible}
+.write{font-family:"IM Fell English",Georgia,serif;font-size:96px;fill:transparent;stroke:var(--ink);stroke-width:1.1;
+  stroke-dasharray:700;stroke-dashoffset:700;animation:write 2.6s ease-in-out forwards, inkfill .8s 2.2s forwards}
+@keyframes write{to{stroke-dashoffset:0}}
+@keyframes inkfill{to{fill:var(--ink)}}
+.quill{animation:quill 2.6s ease-in-out forwards;transform-box:fill-box}
+@keyframes quill{0%{transform:translate(40px,0) rotate(0)}20%{transform:translate(200px,-6px) rotate(-4deg)}40%{transform:translate(360px,4px)}60%{transform:translate(520px,-4px) rotate(3deg)}80%{transform:translate(680px,3px)}100%{transform:translate(820px,-30px) rotate(14deg);opacity:0}}
+.inkbar{height:3px;margin:16px auto 0;width:min(520px,70vw);background:rgba(43,29,18,.14);border-radius:3px;overflow:hidden}
+.inkbar i{display:block;height:100%;width:0;background:var(--ink);transition:width .4s}
+.load-sub{margin-top:14px;font-style:italic;color:var(--ink2)}
+
+/* ============ COVER + BOOK ============ */
+#stage{position:fixed;inset:0;z-index:40;display:grid;place-items:center;perspective:2200px;transition:opacity .8s}
+#stage.out{opacity:0;pointer-events:none}
+#stage{background:radial-gradient(ellipse at 50% 40%,#5b3b24,#2a190e 75%)}
+.cover-wrap{display:flex;flex-direction:column;align-items:center;gap:26px}
+.cover{width:min(400px,80vw);aspect-ratio:3/4;border-radius:6px 14px 14px 6px;position:relative;transform-origin:left center;
+  transition:transform .8s cubic-bezier(.5,.05,.4,1),opacity .45s .3s;transform-style:preserve-3d;
+  background:linear-gradient(90deg,rgba(0,0,0,.35),transparent 7%),radial-gradient(ellipse at 40% 30%,#7d2f55,var(--plum2) 80%),var(--grain);
+  box-shadow:0 30px 60px rgba(0,0,0,.55),inset 0 0 0 2px rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px;text-align:center;color:var(--gold2)}
+.cover:before{content:"";position:absolute;inset:16px;border:2px solid var(--gold);border-radius:4px;box-shadow:inset 0 0 0 5px transparent,inset 0 0 0 6px rgba(201,149,46,.6)}
+.cover .medal{width:42%;aspect-ratio:1;border-radius:50%;border:3px solid var(--gold);background:url(assets/fool.jpg) center 22%/cover;box-shadow:0 0 0 6px rgba(201,149,46,.25);margin:10px 0 20px}
+.cover .the{font:italic 22px "IM Fell English",serif;opacity:.9}
+.cover h1{font-size:clamp(34px,8vw,48px);color:var(--gold2);text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.cover .orn{font:18px "IM Fell English SC",serif;letter-spacing:.08em;margin-top:14px;opacity:.85}
+.cover.open{transform:rotateY(-105deg);opacity:0}
+.cover-wrap{transition:opacity .3s}
+.cover-actions{display:flex;flex-direction:column;align-items:center;gap:4px}
+.cover-actions .btn{background:var(--gold);font-size:18px;padding:12px 28px}
+.cover-actions .textlink{color:#e9d6ac}
+
+.book{position:absolute;width:min(1120px,94vw);aspect-ratio:1.62;display:grid;grid-template-columns:1fr 1fr;opacity:0;transform:scale(.96);
+  transition:opacity .6s .45s,transform .6s .45s;transform-style:preserve-3d;filter:drop-shadow(0 30px 50px rgba(0,0,0,.5))}
+.book{pointer-events:none}.book.on{opacity:1;transform:none;pointer-events:auto}
+.cover-wrap{position:relative;z-index:3}
+.page{position:relative;overflow:hidden;padding:clamp(22px,4vw,54px)}
+.page.l{border-radius:8px 0 0 8px;box-shadow:inset -40px 0 50px -30px rgba(70,45,20,.45)}
+.page.r{border-radius:0 8px 8px 0;box-shadow:inset 40px 0 50px -30px rgba(70,45,20,.45);display:flex;flex-direction:column}
+.page.l .pic{height:100%;display:grid;place-items:center}
+.pic figure{margin:0;border:3px solid var(--ink);outline:1px solid var(--ink);outline-offset:5px;border-radius:3px;overflow:hidden;max-height:100%}
+.pic img{display:block;max-width:100%;max-height:calc(min(1120px,94vw)/1.62 - 120px);object-fit:cover}
+.story{flex:1;display:flex;flex-direction:column;justify-content:center}
+.story .ch{font:20px "IM Fell English SC",serif;color:var(--ink2);margin-bottom:14px}
+.story p{font-size:clamp(17px,1.65vw,22px);line-height:1.7;margin:0 0 14px;max-width:34ch}
+.story p.first:first-letter{font-family:"IM Fell English",serif;float:left;font-size:4.1em;line-height:.8;padding:6px 10px 0 0;color:var(--plum)}
+.story .moral{font:italic clamp(22px,2.2vw,30px)/1.3 "IM Fell English",serif;color:var(--plum);margin-top:10px}
+.pfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.pno{font:italic 16px "IM Fell English",serif;color:var(--ink2)}
+.turn{font:italic 18px "IM Fell English",serif;background:none;border:0;color:var(--ink);cursor:pointer;padding:8px 4px;border-bottom:1px solid var(--ink)}
+.turn.big{font-size:20px;background:var(--gold);border:2px solid var(--ink);border-radius:999px;padding:10px 22px;box-shadow:3px 3px 0 var(--ink)}
+.back{font:italic 16px "IM Fell English",serif;background:none;border:0;color:var(--ink2);cursor:pointer;padding:8px 4px}
+.leaf{position:absolute;top:0;bottom:0;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.45,.05,.25,1);z-index:5}
+.leaf.fwd{left:50%;width:50%;transform-origin:left center}
+.leaf.bwd{left:0;width:50%;transform-origin:right center}
+.leaf.fwd.go{transform:rotateY(-180deg)} .leaf.bwd.go{transform:rotateY(180deg)}
+.leaf>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.leaf>.bk{transform:rotateY(180deg)}
+.leaf>div:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.18),transparent 30%,transparent 70%,rgba(0,0,0,.12));opacity:.8}
+.spine{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(60,38,18,.35);z-index:6;pointer-events:none}
+
+/* mobile book: one page at a time */
+@media (max-width:760px){
+  .book{grid-template-columns:1fr;aspect-ratio:auto;height:min(86vh,760px)}
+  .page.l{display:none}
+  .page.r{border-radius:8px;box-shadow:inset 0 0 40px rgba(70,45,20,.3);padding:22px}
+  .page.r .mpic{display:block!important;margin-bottom:12px}
+  .mpic figure{margin:0;border:3px solid var(--ink);border-radius:3px;overflow:hidden}
+  .mpic img{display:block;width:100%;max-height:34vh;object-fit:cover}
+  .story{justify-content:flex-start}
+  .story p{font-size:17px}
+  .spine{display:none}
+  .leaf.fwd{left:0;width:100%}
+}
+.mpic{display:none}
+
+/* ============ SITE ============ */
+#site{min-height:100%;padding:28px 0 60px;opacity:0;transition:opacity .8s}
+#site.on{opacity:1}
+.tome{width:min(1140px,94vw);margin:0 auto;position:relative}
+.ribbons{display:flex;gap:10px;padding-left:34px;position:relative;z-index:2}
+.ribbon{position:relative;font:20px "IM Fell English",serif;color:#fbefd6;text-decoration:none;padding:10px 20px 14px;
+  border-radius:6px 6px 0 0;background:var(--emerald);box-shadow:inset 0 -6px 8px -6px rgba(0,0,0,.4)}
+.ribbon:nth-child(2){background:#3d4f6b} .ribbon:nth-child(3){background:var(--plum)} .ribbon:nth-child(4){background:#8a6420}
+.ribbon[aria-current="page"]{padding-bottom:20px;margin-top:-6px;color:#fff}
+.leafpage{border-radius:10px;box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 0 70px rgba(120,80,30,.28),0 0 0 1px rgba(0,0,0,.25);
+  padding:clamp(20px,4vw,56px);position:relative}
+.leafpage:before{content:"";position:absolute;inset:14px;border:1.5px solid rgba(43,29,18,.45);border-radius:6px;pointer-events:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand img{width:46px;height:46px;border-radius:50%;border:2px solid var(--ink);object-fit:cover}
+.brand span{font:24px "IM Fell English",serif}
+.top nav{display:flex;gap:10px}
+.chap{font:20px "IM Fell English SC",serif;color:var(--ink2);text-align:center;margin-bottom:8px}
+.plate{border:3px solid var(--ink);outline:1px solid var(--ink);outline-offset:5px;border-radius:3px;overflow:hidden;margin:6px;background:var(--parch2)}
+.plate img{display:block;width:100%;height:auto}
+.hero-plate{position:relative}
+.hero-title{position:absolute;left:4%;top:6%;width:62%;text-align:center;font:clamp(26px,5.6vw,72px)/1 "IM Fell English",Georgia,serif;
+  color:#d9a441;-webkit-text-stroke:1.2px #4a2a10;text-shadow:0 2px 0 rgba(74,42,16,.35);letter-spacing:.01em}
+.sound{position:fixed;left:16px;bottom:16px;z-index:60;width:46px;height:46px;border-radius:50%;border:2px solid var(--ink);background:var(--parch);
+  box-shadow:3px 3px 0 var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}
+.sound svg{width:24px;height:24px}
+.sound .off{display:none} .sound[aria-pressed="false"] .on{display:none} .sound[aria-pressed="false"] .off{display:block}
+.hero-line{text-align:center;padding:40px 0 6px}
+.hero-line h1{font-style:italic;font-size:clamp(32px,5.2vw,60px)}
+.hero-line p{margin:14px auto 0;max-width:640px;font-size:20px;color:var(--ink2)}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:26px 0 6px}
+.ca{display:flex;align-items:center;gap:10px;max-width:100%;margin:18px auto 0;width:fit-content;border:1.5px dashed var(--ink2);border-radius:10px;padding:8px 10px 8px 14px;background:rgba(255,250,236,.55)}
+.ca code{font:15px ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58vw}
+.ca button{font:600 14px Spectral,serif;border:1.5px solid var(--ink);border-radius:8px;background:var(--parch);padding:5px 12px;cursor:pointer}
+.fleuron{display:flex;align-items:center;gap:16px;margin:64px 0 30px;color:var(--ink2)}
+.fleuron:before,.fleuron:after{content:"";flex:1;height:1px;background:currentColor;opacity:.5}
+.fleuron svg{width:40px;height:20px}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:50px;align-items:center}
+.two.flip{grid-template-columns:minmax(0,4fr) minmax(0,7fr);align-items:start}
+.lore h2,.sec h2{font-size:clamp(32px,4vw,46px);margin-bottom:16px}
+.lore p{margin:0 0 15px;max-width:60ch}
+.lore p:first-of-type:first-letter{font-family:"IM Fell English",serif;float:left;font-size:72px;line-height:.82;padding:6px 10px 0 0;color:var(--plum)}
+.kicker{font:italic 28px "IM Fell English",serif;color:var(--plum);margin-top:20px}
+.lead{color:var(--ink2);margin:0 0 20px}
+.field{display:flex;align-items:center;border:2px solid var(--ink);border-radius:12px;background:#fbf3df;overflow:hidden}
+.field span{padding:0 4px 0 14px;font-size:20px;color:var(--ink2)}
+.field input{flex:1;min-width:0;border:0;background:transparent;font:20px Spectral,serif;padding:12px 12px 12px 2px;color:var(--ink)}
+.field input:focus{outline:none}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.place{margin-top:18px;font:22px "IM Fell English",serif;min-height:1.5em}
+canvas{display:block;width:100%;height:auto}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.step{border-top:2px solid var(--ink);padding-top:14px}
+.step .n{font:44px "IM Fell English",serif;color:var(--gold);line-height:1}
+.step h3{font-size:28px;margin:8px 0}
+.step p{margin:0;color:var(--ink2)}
+
+/* chapter switch */
+[data-view]{animation:pagein .45s ease both}
+@keyframes pagein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.plate{background:var(--parch2)}
+.plate img{opacity:0;transition:opacity .4s}
+.plate img.ok{opacity:1}
+/* meme demo */
+.meme{position:relative}
+.meme .mt{position:absolute;left:0;right:0;top:8px;padding:0 10px;text-align:center;font:clamp(18px,1.8vw,24px)/1.1 "IM Fell English",Georgia,serif;color:#fff;
+  -webkit-text-stroke:1px #2b1d12;text-shadow:0 2px 3px rgba(0,0,0,.6);pointer-events:none}
+.more{display:flex;justify-content:center;margin-top:10px}
+/* line wall */
+.near{margin-top:6px;color:var(--ink2);min-height:1.4em}
+.near a{font-weight:600}
+.wall-head{display:flex;align-items:center;flex-wrap:wrap;gap:14px 20px;margin:50px 0 16px}
+.wall-head h3{font-size:34px}
+.wall-head #lineCount{font:italic 20px "IM Fell English",serif;color:var(--ink2);flex:1}
+.field.small{max-width:260px}.field.small input{font-size:17px;padding:8px 10px 8px 2px}.field.small span{font-size:17px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px;max-height:620px;overflow:auto;padding:12px;
+  border:2px solid var(--ink);border-radius:10px;background:rgba(255,250,236,.5);box-shadow:inset 0 0 30px rgba(120,80,30,.15)}
+.fool{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:var(--ink);padding:6px 2px 4px;border-radius:8px}
+.fool svg{width:48px;height:48px}
+.fool b{font:16px "IM Fell English",serif;line-height:1}
+.fool i{font:12px Spectral,serif;color:var(--ink2);max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fool:hover{background:rgba(201,149,46,.18)}
+.fool.me{background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
+.fool.me i{color:var(--ink)}
+.fool.hit{box-shadow:0 0 0 2px var(--plum)}
+.wall .empty{grid-column:1/-1}
+
+/* meme dialog */
+.hall-bar{display:flex;justify-content:center;margin:6px 0 6px}
+dialog.memedlg{border:0;padding:0;background:transparent;max-width:min(860px,94vw);width:100%}
+dialog.memedlg::backdrop{background:rgba(30,18,10,.6)}
+.dlg{border-radius:12px;padding:clamp(18px,3vw,34px);box-shadow:0 30px 60px rgba(0,0,0,.5);position:relative}
+.dlg h2{font-size:34px;margin-bottom:16px}
+.dlg .x{position:absolute;top:12px;right:14px;font:28px "IM Fell English",serif;background:none;border:0;cursor:pointer;color:var(--ink);line-height:1;padding:4px 8px}
+
+/* games */
+.games{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:30px}
+.game{position:relative}
+.game .plate img{aspect-ratio:16/10;object-fit:cover}
+.game h3{font-size:32px;margin:18px 0 8px}
+.game p{margin:0;color:var(--ink2)}
+.soon{display:grid;place-items:center;padding:60px 0 20px}
+.stamp-big{transform:rotate(-6deg);font:clamp(40px,7vw,72px) "IM Fell English SC",serif;color:var(--red);border:5px double var(--red);border-radius:10px;padding:10px 36px;letter-spacing:.04em}
+.stamp{position:absolute;top:24px;right:18px;transform:rotate(-9deg);font:26px "IM Fell English SC",serif;color:var(--red);
+  border:3px double var(--red);border-radius:6px;padding:4px 14px;background:rgba(242,228,196,.82);letter-spacing:.04em}
+
+/* memes */
+.upload{min-width:0;border:2px dashed var(--ink2);border-radius:14px;padding:22px;background:rgba(255,250,236,.45)}
+.drop{display:grid;place-items:center;text-align:center;min-height:150px;border:1.5px solid rgba(43,29,18,.35);border-radius:10px;cursor:pointer;padding:16px;background:#fbf3df}
+.drop img,.drop video{max-height:220px;max-width:100%;border-radius:6px}
+.drop .hint{font:italic 20px "IM Fell English",serif}
+.drop small{display:block;color:var(--ink2);font-style:normal;font-size:14px;margin-top:4px}
+.how{margin:0;padding-left:22px}.how li{margin:0 0 10px;color:var(--ink2)}
+.status{margin-top:12px;font-style:italic;min-height:1.6em}
+.hall{columns:3 260px;column-gap:22px;margin-top:10px}
+.meme{break-inside:avoid;margin:0 0 22px;border:3px solid var(--ink);border-radius:3px;background:var(--parch2);box-shadow:4px 4px 0 rgba(43,29,18,.25)}
+.meme img,.meme video{display:block;width:100%;height:auto}
+.meme figcaption{font:italic 16px "IM Fell English",serif;padding:6px 10px;border-top:2px solid var(--ink)}
+.empty{text-align:center;font:italic 22px "IM Fell English",serif;color:var(--ink2);padding:40px 0;column-span:all}
+
+footer{margin-top:70px;padding-top:30px;border-top:2px solid var(--ink);text-align:center}
+footer .big{font:italic 30px "IM Fell English",serif}
+footer .links{display:flex;justify-content:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+footer .small{font-size:14px;color:var(--ink2);margin-top:14px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--parch);padding:10px 18px;border-radius:999px;font-size:16px;transition:.2s;pointer-events:none;z-index:99}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:860px){
+  body{font-size:17px}
+  .two,.two.flip,.games{grid-template-columns:minmax(0,1fr);gap:28px}
+  .steps{grid-template-columns:1fr}
+  .top nav .btn.plum{display:none}
+  .brand span{font-size:20px}
+  .ribbons{padding-left:14px;gap:6px}
+  .ribbon{font-size:17px;padding:8px 14px 12px}
+  .fleuron{margin:50px 0 24px}
+  .wall{max-height:440px;grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+  .wall-head h3{font-size:28px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation-duration:.01s!important;animation-delay:0s!important}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader" class="parch" role="status" aria-label="Loading">
+  <div class="load-inner">
+    <svg viewBox="0 0 900 170" aria-hidden="true">
+      <text class="write" x="450" y="112" text-anchor="middle">Greater Fool Theory</text>
+      <g class="quill"><path d="M0 0 C 14 -40, 40 -78, 78 -98 C 60 -64, 40 -30, 6 4 Z" fill="#6a2647" stroke="#2b1d12" stroke-width="1.5" transform="translate(0,110)"/><path d="M2 112 L 40 60" stroke="#2b1d12" stroke-width="1.4"/></g>
+    </svg>
+    <div class="inkbar"><i id="inkbar"></i></div>
+    <div class="load-sub">Dipping the quill&hellip;</div>
+  </div>
+</div>
+
+<!-- COVER + BOOK -->
+<div id="stage" class="hidden">
+  <div class="cover-wrap" id="coverWrap">
+    <div class="cover" id="cover">
+      <div class="the">The Tale of the</div>
+      <h1>Greater Fool</h1>
+      <div class="medal" role="img" aria-label="The jester"></div>
+      <div class="orn">~ a story in three pages ~</div>
+    </div>
+    <div class="cover-actions">
+      <button class="btn" id="openBook" type="button">Open the book</button>
+    </div>
+  </div>
+  <div class="book" id="book" aria-live="polite">
+    <div class="page l parch" id="pl"></div>
+    <div class="page r parch" id="pr"></div>
+    <div class="spine"></div>
+  </div>
+</div>
+
+<!-- SITE -->
+<div id="site" class="hidden">
+  <div class="tome">
+    <nav class="ribbons" aria-label="Chapters">
+      <a class="ribbon" href="#home" data-r="home">Home</a>
+      <a class="ribbon" href="#theory" data-r="theory">The Theory</a>
+      <a class="ribbon" href="#games" data-r="games">Games</a>
+      <a class="ribbon" href="#memes" data-r="memes">Memes</a>
+    </nav>
+    <main class="leafpage parch">
+      <header class="top">
+        <a class="brand" href="#home"><img src="assets/icon.png" alt=""><span>Greater Fool Theory</span></a>
+        <nav>
+          <a class="btn plum xlink" href="#" target="_blank" rel="noopener">Follow on X</a>
+          <a class="btn gold buy" href="#" target="_blank" rel="noopener">Buy $GFT</a>
+        </nav>
+      </header>
+
+      <!-- HOME -->
+      <section data-view="home">
+        <div class="plate hero-plate"><img src="assets/home.jpg" alt="A jester king lounging on a pile of sacks holds up an empty one, while a long queue of jesters climbs the hill towards him carrying gold" width="2172" height="724"><div class="hero-title" aria-hidden="true">Greater Fool Theory</div></div>
+        <div class="hero-line">
+          <h1>You're not the fool. The guy after you is.</h1>
+          <p>You can make money buying something worthless, because there's always a greater fool who will buy it from you at a higher price.</p>
+          <div class="ca"><code class="caText">CA coming soon</code><button class="caCopy" type="button">Copy</button></div>
+          <div class="actions">
+            <a class="btn gold buy" href="#" target="_blank" rel="noopener">Buy on pump.fun</a>
+            <a class="btn" href="#line" data-jump="line">Take your place in line</a>
+          </div>
+        </div>
+
+        <div class="fleuron" aria-hidden="true"><svg viewBox="0 0 40 20"><path d="M2 10h10M28 10h10M20 2l6 8-6 8-6-8z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+
+        <div class="sec" id="line">
+          <div class="two flip">
+            <div>
+              <h2>Take your place in line</h2>
+              <p class="lead">Every fool gets a number, in the order they join. Enter your X handle to take the next spot, then post your card and tag a friend to be the guy after you.</p>
+              <form id="joinForm">
+                <label class="field" for="handle"><span>@</span><input id="handle" maxlength="15" placeholder="yourhandle" autocomplete="off" spellcheck="false" required></label>
+                <div class="row"><button class="btn gold" id="joinBtn" type="submit">Join the line</button></div>
+              </form>
+              <div class="place" id="place" aria-live="polite"></div>
+              <div class="near" id="near"></div>
+              <div class="row hidden" id="shareRow">
+                <button class="btn green" id="postX" type="button">Post on X</button>
+                <button class="btn" id="copyImg" type="button">Copy image</button>
+                <button class="btn" id="dlImg" type="button">Download</button>
+              </div>
+            </div>
+            <div class="plate"><canvas id="card" width="1200" height="675" aria-label="Your Greater Fool card"></canvas></div>
+          </div>
+
+          <div class="wall-head">
+            <h3>The Line of Fools</h3>
+            <span id="lineCount"></span>
+            <label class="field small" for="findFool"><span>@</span><input id="findFool" maxlength="15" placeholder="find a fool" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="wall" id="wall"><div class="empty">Loading the line&hellip;</div></div>
+        </div>
+
+        <div class="fleuron" aria-hidden="true"><svg viewBox="0 0 40 20"><path d="M2 10h10M28 10h10M20 2l6 8-6 8-6-8z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+
+        <div class="steps" aria-label="How the line works">
+          <div class="step"><div class="n">I</div><h3>You buy</h3><p>Not because it's worth anything. Because you know someone is coming after you.</p></div>
+          <div class="step"><div class="n">II</div><h3>A greater fool buys</h3><p>He pays more than you did. He's sure the next guy will pay more than him.</p></div>
+          <div class="step"><div class="n">III</div><h3>The line keeps climbing</h3><p>Every fool hands the bag up the stairs. The only rule is don't be the last one holding it.</p></div>
+        </div>
+      </section>
+
+      <!-- THEORY -->
+      <section data-view="theory" class="hidden">
+        <div class="chap">Chapter the First</div>
+        <div class="two">
+          <div class="plate"><img src="assets/theory.jpg" alt="A grinning jester writing in a huge book by candlelight, while through the window a line of jesters climbs a staircase towards the moon" width="900" height="900" decoding="async"></div>
+          <div class="lore">
+            <h2>The theory</h2>
+            <p>The greater fool theory is the idea that you can make money buying something worthless. You buy it hoping to flip it to someone else, a greater fool who will pay you an even higher price for it.</p>
+            <p>In the last 12 months, trading has changed completely. Bundles, snipers, everything. We've reached the point where we're watching the greater fool theory play out literally every day. This is the best narrative we could have right now.</p>
+            <p>Nobody buys a coin for the fundamentals anymore. Nobody buys for the narrative. Everyone buys because they know someone is going to buy after them.</p>
+            <p class="kicker">You're not the fool. The guy after you is.</p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- GAMES -->
+      <section data-view="games" class="sec hidden">
+        <div class="chap">Chapter the Second</div>
+        <h2 style="text-align:center">Games</h2>
+        
+        <div class="soon"><div class="stamp-big">Coming soon</div></div>
+      </section>
+
+      <!-- MEMES -->
+      <section data-view="memes" class="sec hidden">
+        <div class="chap">Chapter the Third</div>
+        <h2 style="text-align:center">The Hall of Fools</h2>
+        <p class="lead" style="text-align:center;max-width:56ch;margin:10px auto 18px">Every meme the fools have made. Got one? Add it to the hall.</p>
+        <div class="hall-bar"><button class="btn gold" id="openMeme" type="button">Add your meme</button></div>
+        <dialog class="memedlg" id="memeDlg" aria-labelledby="memeDlgTitle">
+          <div class="dlg parch">
+            <button class="x" id="closeMeme" type="button" aria-label="Close">&times;</button>
+            <h2 id="memeDlgTitle">Add your meme</h2>
+            <div class="two flip">
+              <form class="upload" id="memeForm">
+                <label class="drop" id="drop" for="memeFile">
+                  <div id="dropInner"><div class="hint">Choose a meme</div><small>PNG, JPG, GIF, WebP or MP4, up to 10 MB</small></div>
+                </label>
+                <input type="file" id="memeFile" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4" class="hidden">
+                <label class="field" for="memeHandle" style="margin-top:16px"><span>@</span><input id="memeHandle" maxlength="15" placeholder="your X handle (optional)" autocomplete="off" spellcheck="false"></label>
+                <div class="row"><button class="btn green" id="memeSend" type="submit">Add to the hall</button></div>
+                <div class="status" id="memeStatus" aria-live="polite"></div>
+              </form>
+              <div>
+                <h3 style="font-size:28px;margin-bottom:12px">How it works</h3>
+                <ol class="how">
+                  <li>Choose your meme: a picture, GIF or short MP4, up to 10 MB.</li>
+                  <li>Add your X handle if you want credit. It's optional, so leave it blank to stay anonymous.</li>
+                  <li>Press <em>Add to the hall</em>. Every meme is checked first, then it appears in the hall.</li>
+                </ol>
+                <p class="lead" style="margin:10px 0 0">The best ones get posted on our X.</p>
+              </div>
+            </div>
+          </div>
+        </dialog>
+        <div class="chap" id="hallCount" style="margin-top:26px"></div>
+        <div class="hall" id="hall"><div class="empty">Loading the hall&hellip;</div></div>
+        <div class="more"><button class="btn hidden" id="hallMore" type="button">Show more memes</button></div>
+      </section>
+
+      <footer>
+        <div class="big">No roadmap. No promises. Just the theory.</div>
+        <div class="links">
+          <a class="btn gold buy" href="#" target="_blank" rel="noopener">Buy $GFT</a>
+          <a class="btn xlink" href="#" target="_blank" rel="noopener">X</a>
+          <a class="btn chart" href="#" target="_blank" rel="noopener">Chart</a>
+          <button class="btn" id="reread" type="button">Read the story again</button>
+        </div>
+        <div class="small">$GFT is a memecoin with no intrinsic value. That's the point.</div>
+      </footer>
+    </main>
+  </div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="jf" viewBox="0 0 64 64">
+    <path d="M32 26 C 22 10, 10 6, 4 16 C 12 14, 18 18, 22 28 Z" style="fill:var(--a)" stroke="#2b1d12" stroke-width="1.6"/>
+    <path d="M32 26 C 42 10, 54 6, 60 16 C 52 14, 46 18, 42 28 Z" style="fill:var(--b)" stroke="#2b1d12" stroke-width="1.6"/>
+    <path d="M20 30 L 32 20 L 44 30 Z" style="fill:var(--b)" stroke="#2b1d12" stroke-width="1.6"/>
+    <circle cx="4" cy="17" r="3.2" fill="#c9952e" stroke="#2b1d12" stroke-width="1.2"/><circle cx="60" cy="17" r="3.2" fill="#c9952e" stroke="#2b1d12" stroke-width="1.2"/>
+    <path d="M14 50 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l-2 6 H16 Z" fill="#fbf3df" stroke="#2b1d12" stroke-width="1.4"/>
+    <circle cx="32" cy="38" r="12" fill="#f1d3b1" stroke="#2b1d12" stroke-width="1.6"/>
+    <circle cx="27.5" cy="36" r="1.5" fill="#2b1d12"/><circle cx="36.5" cy="36" r="1.5" fill="#2b1d12"/>
+    <path d="M26 42 Q 32 47 38 42" fill="none" stroke="#2b1d12" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="25" cy="41" r="2" fill="#e49a8a" opacity=".7"/><circle cx="39" cy="41" r="2" fill="#e49a8a" opacity=".7"/>
+  </symbol>
+</svg>
+<button class="sound hidden" id="soundBtn" type="button" aria-pressed="true" aria-label="Music and sounds">
+  <svg class="on" viewBox="0 0 24 24" fill="none" stroke="#2b1d12" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#c9952e"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+  <svg class="off" viewBox="0 0 24 24" fill="none" stroke="#2b1d12" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#e6d2a6"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+</button>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+const C = window.GFT || {};
+const $ = id => document.getElementById(id);
+const $$ = s => [...document.querySelectorAll(s)];
+const toast = msg => { const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),2200); };
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+/* ---------- sound ---------- */
+const SND = { music: new Audio("assets/music.mp3"), page: new Audio("assets/page.mp3"), open: new Audio("assets/open.mp3") };
+SND.music.loop = true; SND.music.volume = 0; SND.music.preload = "auto";
+let soundOn = true; try { soundOn = localStorage.getItem("gft_sound") !== "off"; } catch {}
+let musicStarted = false, musicTarget = 0.35;
+function fx(name, vol){ if (!soundOn) return; const a = SND[name].cloneNode(); a.volume = vol; a.play().catch(()=>{}); }
+function fadeMusic(to, ms=1200){
+  const m = SND.music, from = m.volume, t0 = performance.now();
+  cancelAnimationFrame(fadeMusic._r);
+  const step = now => { const k = Math.min(1,(now-t0)/ms); m.volume = Math.max(0,Math.min(1, from + (to-from)*k)); if (k<1) fadeMusic._r = requestAnimationFrame(step); else if (to===0) m.pause(); };
+  fadeMusic._r = requestAnimationFrame(step);
+}
+function startMusic(){ if (!soundOn) return; musicStarted = true; SND.music.play().then(()=>fadeMusic(musicTarget)).catch(()=>{}); }
+function setMusicLevel(v){ musicTarget = v; if (soundOn && musicStarted) fadeMusic(v, 900); }
+function syncSoundBtn(){ $("soundBtn").setAttribute("aria-pressed", String(soundOn)); $("soundBtn").setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on"); }
+$("soundBtn").onclick = () => {
+  soundOn = !soundOn; try { localStorage.setItem("gft_sound", soundOn ? "on" : "off"); } catch {}
+  syncSoundBtn();
+  if (soundOn) startMusic(); else fadeMusic(0, 400);
+};
+syncSoundBtn();
+
+/* ---------- image fade-in ---------- */
+const markImgs = root => root.querySelectorAll(".plate img").forEach(i => { if (i.complete && i.naturalWidth) i.classList.add("ok"); else i.addEventListener("load", () => i.classList.add("ok"), {once:true}); });
+markImgs(document);
+
+/* ---------- story pages ---------- */
+const PAGES = [
+  { img:"assets/story1.jpg", alt:"A jester in a market square proudly holding up an empty sack while villagers stare", ch:"Page the First",
+    html:`<p class="first">Once upon a time, in a kingdom made of charts, there lived a fool.</p>
+          <p>He owned one thing: a sack full of nothing. It was worth nothing, and he knew it was worth nothing.</p>
+          <p>He held it up in the market square while the whole town stared. Then he did what every fool does. He went looking for a greater fool.</p>` },
+  { img:"assets/story2.jpg", alt:"A jester selling his empty sack to a grander jester for gold coins, while a third waits with more gold", ch:"Page the Second",
+    html:`<p class="first">He found one in the very next street, a grander fool with a handful of gold, and sold him the sack for twice what he paid.</p>
+          <p>The greater fool didn't mind one bit. Right behind him stood a greater fool still, already holding out even more gold.</p>` },
+  { img:"assets/story3.jpg", alt:"An endless line of ever-bigger jesters passing sacks up a spiral staircase into the clouds", ch:"Page the Third",
+    html:`<p class="first">And so the sack climbs, from fool to greater fool, higher and higher.</p>
+          <p>Nobody asks what's inside. Nobody asks who'll be last.</p>
+          <p class="moral">You're not the fool. The guy after you is.</p>` }
+];
+let pi = 0, turning = false;
+const fig = p => `<div class="pic"><figure><img src="${p.img}" alt="${p.alt}"></figure></div>`;
+const right = (i) => {
+  const p = PAGES[i], last = i === PAGES.length-1;
+  return `<div class="mpic"><figure><img src="${p.img}" alt="${p.alt}"></figure></div>
+    <div class="story"><div class="ch">${p.ch}</div>${p.html}</div>
+    <div class="pfoot">${i>0?`<button class="back" data-act="prev" type="button">&larr; Back</button>`:`<span class="pno">${i+1} of ${PAGES.length}</span>`}
+      ${last?`<button class="turn big" data-act="enter" type="button">Enter the kingdom</button>`:`<button class="turn" data-act="next" type="button">Turn the page &rarr;</button>`}</div>`;
+};
+const mobile = () => matchMedia("(max-width:760px)").matches;
+function show(i){ $("pl").innerHTML = fig(PAGES[i]); $("pr").innerHTML = right(i); }
+
+async function flip(dir){
+  if (turning) return;
+  const to = pi + dir; if (to < 0 || to >= PAGES.length) return;
+  turning = true; fx("page", 0.7);
+  const book = $("book"), leaf = document.createElement("div");
+  leaf.className = "leaf " + (dir>0 ? "fwd" : "bwd");
+  if (mobile()) {
+    leaf.innerHTML = `<div class="ft page r parch">${$("pr").innerHTML}</div><div class="bk page parch"></div>`;
+    $("pr").innerHTML = right(to);
+  } else if (dir > 0) {
+    leaf.innerHTML = `<div class="ft page r parch">${$("pr").innerHTML}</div><div class="bk page l parch">${fig(PAGES[to])}</div>`;
+    $("pr").innerHTML = right(to);
+  } else {
+    leaf.innerHTML = `<div class="ft page l parch">${$("pl").innerHTML}</div><div class="bk page r parch">${right(to)}</div>`;
+    $("pl").innerHTML = fig(PAGES[to]);
+  }
+  book.appendChild(leaf);
+  leaf.getBoundingClientRect();
+  leaf.classList.add("go");
+  await wait(880);
+  if (dir > 0) $("pl").innerHTML = fig(PAGES[to]); else $("pr").innerHTML = right(to);
+  leaf.remove(); pi = to; turning = false;
+  const b = $("pr").querySelector(".turn"); if (b) b.focus({preventScroll:true});
+}
+$("book").addEventListener("click", e => {
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  if (a.dataset.act==="next") flip(1); else if (a.dataset.act==="prev") flip(-1); else enterSite();
+});
+let tx=null;
+$("book").addEventListener("touchstart", e => tx = e.touches[0].clientX, {passive:true});
+$("book").addEventListener("touchend", e => { if (tx===null) return; const dx = e.changedTouches[0].clientX - tx; tx=null;
+  if (Math.abs(dx) > 50) { if (dx < 0) (pi===PAGES.length-1 ? enterSite() : flip(1)); else flip(-1); } });
+document.addEventListener("keydown", e => {
+  if (!$("book").classList.contains("on") || $("stage").classList.contains("hidden")) return;
+  if (e.key==="ArrowRight") (pi===PAGES.length-1 ? enterSite() : flip(1));
+  if (e.key==="ArrowLeft") flip(-1);
+});
+
+/* ---------- intro flow ---------- */
+async function runLoader(){
+  const imgs = ["assets/story1.jpg","assets/story2.jpg","assets/story3.jpg","assets/home.jpg","assets/theory.jpg","assets/fool.jpg","assets/icon.png"];
+  let done = 0; const bar = $("inkbar");
+  const loads = imgs.map(src => new Promise(r => { const i=new Image(); i.onload=i.onerror=()=>{ done++; bar.style.width = (done/imgs.length*100)+"%"; r(); }; i.src=src; }));
+  await Promise.all([Promise.all(loads), wait(3100), document.fonts ? document.fonts.ready : 0]);
+  bar.style.width = "100%";
+}
+function openStage(){
+  pi = 0; show(0); $("soundBtn").classList.remove("hidden"); setMusicLevel(0.35);
+  $("stage").classList.remove("hidden","out");
+  $("cover").classList.remove("open"); $("coverWrap").classList.remove("hidden");
+  $("book").classList.remove("on");
+  $("openBook").focus({preventScroll:true});
+}
+async function openBook(){
+  fx("open", 0.8); startMusic();
+  $("cover").classList.add("open");
+  document.querySelector(".cover-actions").style.visibility="hidden";
+  $("book").classList.add("on");
+  await wait(850);
+  $("coverWrap").classList.add("hidden");
+  document.querySelector(".cover-actions").style.visibility="";
+  const b = $("pr").querySelector(".turn"); if (b) b.focus({preventScroll:true});
+}
+async function enterSite(){
+  try { sessionStorage.setItem("gft_seen","1"); } catch {}
+  ["assets/home.jpg","assets/theory.jpg","assets/fool.jpg"].forEach(src => { const i = new Image(); i.src = src; });
+  fx("page", 0.6); setMusicLevel(0.18); $("soundBtn").classList.remove("hidden");
+  $("stage").classList.add("out"); $("loader").classList.add("hidden");
+  $("site").classList.remove("hidden");
+  window.scrollTo(0,0);
+  requestAnimationFrame(()=>$("site").classList.add("on"));
+  await wait(800); $("stage").classList.add("hidden");
+  if (!location.hash) history.replaceState(null,"","#home");
+  route();
+}
+$("openBook").onclick = openBook;
+$("reread").onclick = () => { $("site").classList.remove("on"); openStage(); };
+
+(async () => {
+  let seen = false; try { seen = sessionStorage.getItem("gft_seen") === "1"; } catch {}
+  if (seen) { $("loader").classList.add("hidden"); enterSite(); return; }
+  await runLoader();
+  openStage();
+  $("loader").classList.add("out");
+  await wait(700); $("loader").classList.add("hidden");
+})();
+
+/* ---------- site routing ---------- */
+function route(){
+  let r = location.hash.replace("#","") || "home";
+  const jump = r === "line"; if (jump) r = "home";
+  if (!["home","theory","games","memes"].includes(r)) r = "home";
+  $$("[data-view]").forEach(s => s.classList.toggle("hidden", s.dataset.view !== r));
+  $$(".ribbon").forEach(a => a.dataset.r===r ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+  if (jump) $("line").scrollIntoView({behavior: reduce ? "auto" : "smooth"});
+  else if (!$("site").classList.contains("hidden")) window.scrollTo({top:0});
+  if (r === "memes") loadHall();
+  if (r === "home") loadLine();
+}
+addEventListener("hashchange", () => { if (!$("site").classList.contains("hidden")) route(); });
+
+/* ---------- links / CA ---------- */
+const has = !!(C.CA && C.CA.length > 30);
+$$(".buy").forEach(a => { a.href = has ? `https://pump.fun/coin/${C.CA}` : "#"; if (!has) a.setAttribute("aria-disabled","true"); });
+$$(".chart").forEach(a => { a.href = has ? `https://dexscreener.com/solana/${C.CA}` : "#"; if (!has) a.setAttribute("aria-disabled","true"); });
+$$(".xlink").forEach(a => a.href = C.X_URL || "#");
+$$(".caText").forEach(c => c.textContent = has ? C.CA : "CA coming soon");
+$$(".caCopy").forEach(b => { if (!has) b.style.display="none"; b.onclick = () => navigator.clipboard.writeText(C.CA).then(()=>toast("CA copied")); });
+
+/* ---------- line of fools ---------- */
+const SB = C.SUPABASE_URL, KEY = C.SUPABASE_KEY, BUCKET = C.MEME_BUCKET || "gft-memes";
+const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
+const esc = s => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clean = s => (s||"").replace(/^@+/,"").replace(/[^A-Za-z0-9_]/g,"").slice(0,15);
+const fmt = n => Number(n).toLocaleString("en-GB");
+const HATS = [["#6a2647","#2e5a3a"],["#2e5a3a","#c9952e"],["#c9952e","#6a2647"],["#3d4f6b","#6a2647"],["#8a6420","#2e5a3a"]];
+let line = [], me = null, lineLoaded = false;
+const qs = new URLSearchParams(location.search);
+let demo = qs.has("demo");
+const demoN = Math.max(1, Math.min(5000, parseInt(qs.get("demo"),10) || 312));
+function demoLine(){
+  const a=["degen","bag","pump","rug","fomo","ape","moon","chart","exit","jeet","whale","dip","send","wagmi","ngmi","trench","sniper","bundle","floor","larp"];
+  const b=["fool","lord","king","boy","guy","maxi","enjoyer","chad","andy","szn","holder","dev","fren","baron","jester"];
+  let x=7; const rnd=()=>{ x=(x*1103515245+12345)%2147483648; return x; };
+  return Array.from({length:demoN},(_,i)=>({no:i+1, handle:`${a[rnd()%a.length]}${b[rnd()%b.length]}${rnd()%1000}`}));
+}
+
+async function fetchLine(){
+  const out = []; let from = 0;
+  for (;;) {
+    const r = await fetch(`${SB}/rest/v1/gft_line_view?select=no,handle&order=no.asc`, { headers:{...H, Range:`${from}-${from+999}`, "Range-Unit":"items"} });
+    if (!r.ok) throw new Error(r.status);
+    const rows = await r.json(); out.push(...rows);
+    if (rows.length < 1000 || out.length >= 20000) break; from += 1000;
+  }
+  return out;
+}
+function drawWall(focus){
+  const wall = $("wall");
+  $("lineCount").textContent = (line.length ? `${fmt(line.length)} ${line.length===1?"fool":"fools"} in line` : "") + (demo ? " (preview with sample fools)" : "");
+  if (!line.length) { wall.innerHTML = `<div class="empty">The line is empty. Be Fool No. 1.</div>`; return; }
+  const q = clean($("findFool").value).toLowerCase();
+  wall.innerHTML = line.map(f => {
+    const [a,b] = HATS[f.no % HATS.length], h = esc(f.handle);
+    const cls = "fool" + (me && f.no===me.no ? " me" : "") + (q && f.handle.toLowerCase().includes(q) ? " hit" : "");
+    return `<a class="${cls}" data-no="${f.no}" href="${demo ? "#line" : "https://x.com/"+h}" ${demo ? "" : 'target="_blank" rel="noopener"'} title="Fool No. ${fmt(f.no)}: @${h}"><svg style="--a:${a};--b:${b}"><use href="#jf"/></svg><b>${fmt(f.no)}</b><i>@${h}</i></a>`;
+  }).join("");
+  const target = focus && wall.querySelector(`[data-no="${focus}"]`);
+  if (target) wall.scrollTop = target.offsetTop - wall.clientHeight/2 + 40;
+}
+async function loadLine(force){
+  if (lineLoaded && !force) return;
+  if (!demo) {
+    try { line = await fetchLine(); lineLoaded = true; drawWall(me && me.no); return; }
+    catch { if (location.hostname === (C.SITE||"greaterfooltheory.fun")) { $("wall").innerHTML = `<div class="empty">The line couldn't load. Try again in a minute.</div>`; return; } demo = true; }
+  }
+  if (!line.length) line = demoLine();
+  lineLoaded = true; drawWall(me && me.no);
+}
+$("findFool").addEventListener("input", () => {
+  drawWall(); const q = clean($("findFool").value).toLowerCase(); if (!q) return;
+  const f = line.find(x => x.handle.toLowerCase().startsWith(q)) || line.find(x => x.handle.toLowerCase().includes(q));
+  if (f) { const el = $("wall").querySelector(`[data-no="${f.no}"]`); if (el) $("wall").scrollTop = el.offsetTop - $("wall").clientHeight/2 + 40; }
+});
+function showNear(){
+  if (!me) { $("near").innerHTML = ""; return; }
+  const before = line.find(f => f.no === me.no-1), after = line.find(f => f.no === me.no+1);
+  const link = f => demo ? `<b>@${esc(f.handle)}</b>` : `<a href="https://x.com/${esc(f.handle)}" target="_blank" rel="noopener">@${esc(f.handle)}</a>`;
+  $("near").innerHTML = (before ? `In front of you: ${link(before)}. ` : "") +
+    (after ? `The guy after you: ${link(after)}.` : "Nobody's behind you yet. Tag a friend to be the guy after you.");
+}
+$("joinForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const h = clean($("handle").value);
+  if (!h) { $("handle").focus(); toast("Enter your X handle first"); return; }
+  const btn = $("joinBtn"); btn.disabled = true; $("place").textContent = "Finding your place…";
+  if (demo) {
+    if (!lineLoaded) await loadLine();
+    me = line.find(f => f.handle.toLowerCase() === h.toLowerCase()) || (line.push({no: line.length+1, handle: h}), line[line.length-1]);
+    $("place").textContent = `You're Fool No. ${fmt(me.no)}. Welcome to the line.`;
+    $("shareRow").classList.remove("hidden"); drawWall(me.no); showNear(); draw(); btn.disabled = false; return;
+  }
+  try {
+    const ins = await fetch(`${SB}/rest/v1/gft_line`, { method:"POST", headers:{...H,"Content-Type":"application/json",Prefer:"return=minimal"}, body: JSON.stringify({handle:h}) });
+    if (!ins.ok && ins.status !== 409) throw new Error(ins.status);
+    const r = await fetch(`${SB}/rest/v1/gft_line_view?select=no,handle&h=eq.${encodeURIComponent(h.toLowerCase())}`, { headers:H });
+    const rows = await r.json(); if (!rows.length) throw new Error("missing");
+    me = rows[0];
+    $("place").textContent = ins.status === 409 ? `You're already in line. You're Fool No. ${fmt(me.no)}.` : `You're Fool No. ${fmt(me.no)}. Welcome to the line.`;
+    $("shareRow").classList.remove("hidden");
+    await loadLine(true); showNear(); draw();
+  } catch { $("place").textContent = "That didn't go through. Check your handle and try again."; }
+  finally { btn.disabled = false; }
+});
+
+/* ---------- fool card ---------- */
+const cv=$("card"), ctx=cv.getContext("2d");
+const img=new Image(); img.src="assets/fool.jpg";
+function draw(){
+  const h = me ? me.handle : clean($("handle").value);
+  const g=ctx.createRadialGradient(780,200,40,780,330,820); g.addColorStop(0,"#f8ecd0"); g.addColorStop(1,"#e4cfa0");
+  ctx.fillStyle=g; ctx.fillRect(0,0,1200,675);
+  if (img.complete && img.naturalWidth) ctx.drawImage(img,0,0,img.naturalWidth,img.naturalHeight,40,40,595,595);
+  ctx.strokeStyle="#2b1d12"; ctx.lineWidth=5; ctx.strokeRect(40,40,595,595); ctx.lineWidth=1.5; ctx.strokeRect(31,31,613,613);
+  const X=680;
+  ctx.fillStyle="#5a4330"; ctx.font='30px "IM Fell English SC", Georgia, serif'; ctx.fillText("The Greater Fool Line", X, 104);
+  let name = h ? "@"+h : "@yourhandle", size=64;
+  ctx.fillStyle="#2b1d12"; ctx.font=`${size}px "IM Fell English", Georgia, serif`;
+  while (ctx.measureText(name).width > 470 && size>34){ size-=2; ctx.font=`${size}px "IM Fell English", Georgia, serif`; }
+  ctx.fillText(name, X, 196);
+  ctx.fillStyle="#6a2647"; ctx.font='italic 40px "IM Fell English", Georgia, serif'; ctx.fillText("is Fool No.", X, 262);
+  ctx.fillStyle="#c9952e"; ctx.font='120px "IM Fell English", Georgia, serif'; ctx.fillText(me ? fmt(me.no) : "????", X-4, 386);
+  ctx.strokeStyle="#5a4330"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(X,430); ctx.lineTo(1150,430); ctx.stroke();
+  ctx.fillStyle="#2b1d12"; ctx.font='italic 36px "IM Fell English", Georgia, serif';
+  ctx.fillText("I'm not the fool.", X, 486); ctx.fillText("The guy after me is.", X, 532);
+  ctx.fillStyle="#2e5a3a"; ctx.font='600 26px Spectral, Georgia, serif'; ctx.fillText(`${C.TICKER||"$GFT"}  ·  ${C.SITE||"greaterfooltheory.fun"}`, X, 612);
+}
+const fontsReady = document.fonts ? Promise.all(['64px "IM Fell English"','italic 40px "IM Fell English"','30px "IM Fell English SC"','600 26px Spectral'].map(f=>document.fonts.load(f))) : Promise.resolve();
+img.onload = () => fontsReady.then(draw); fontsReady.then(draw);
+$("handle").addEventListener("input", () => { if (me && clean($("handle").value).toLowerCase() !== me.handle.toLowerCase()) { me = null; $("shareRow").classList.add("hidden"); $("place").textContent=""; showNear(); drawWall(); } draw(); });
+const blob = () => new Promise(r => cv.toBlob(r,"image/png"));
+$("dlImg").onclick = async () => { if (!me) return; const b=await blob(), a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=`greater-fool-${me.no}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
+$("copyImg").onclick = async () => { if (!me) return;
+  try { await navigator.clipboard.write([new ClipboardItem({"image/png": blob()})]); toast("Image copied. Paste it into your post"); }
+  catch { $("dlImg").click(); toast("Downloaded instead. Attach it to your post"); } };
+$("postX").onclick = () => { if (!me) return;
+  const n = fmt(me.no), T = C.TICKER||"$GFT";
+  const lines = [
+    `Just joined the Greater Fool line as Fool No. ${n}.\n\nWorthless? Yes. Selling it to you for more? Also yes.\n\nMy exit liquidity is reading this right now.`
+  ];
+  let text = `${lines[Math.floor(Math.random()*lines.length)]}\n\n${T}`;
+  if (has) text += `\n${C.CA}`;
+  window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent("https://"+(C.SITE||"greaterfooltheory.fun"))}`,"_blank","noopener"); };
+
+/* ---------- memes ---------- */
+const pub = p => `${SB}/storage/v1/object/public/${BUCKET}/${p.split("/").map(encodeURIComponent).join("/")}`;
+let hallLoaded = false, memeRows = [], memeShown = 0;
+const memeDemo = Math.max(0, Math.min(500, parseInt(new URLSearchParams(location.search).get("memes"),10) || 0));
+const PAGE_M = 24;
+function demoMemes(n){
+  const pics=["assets/story1.jpg","assets/story2.jpg","assets/story3.jpg","assets/home.jpg","assets/theory.jpg","assets/fool.jpg","assets/banner.jpg"];
+  const caps=["Me buying the top","The guy after me","Nobody asks what's inside","When the dev says no roadmap","Bought for the fundamentals","Me explaining $GFT to my mum","Fool No. 1 watching No. 500","Selling to a greater fool","Diamond hands, empty sack","Just one more fool","When you're the last one holding it","POV: you found a greater fool"];
+  const ar=["1/1","4/5","16/10","3/4","1/1","5/4"];
+  const who=["degenlord","bagboy","pumpking","fomofool","apejester","moonmaxi","chartguy","exitbaron",""];
+  return Array.from({length:n},(_,i)=>({demo:true, pic:pics[i%pics.length], cap:caps[(i*5)%caps.length], ar:ar[(i*7)%ar.length], handle: who[(i*3)%who.length] ? who[(i*3)%who.length]+(100+i*37%900) : null}));
+}
+function memeHTML(m){
+  if (m.demo) return `<figure class="meme"><img src="${m.pic}" alt="Sample meme" loading="lazy" style="aspect-ratio:${m.ar};object-fit:cover"><span class="mt">${esc(m.cap)}</span><figcaption>${m.handle ? "@"+esc(m.handle) : "Anonymous fool"}</figcaption></figure>`;
+  const u = pub(m.path), v = /\.mp4$/i.test(m.path);
+  const media = v ? `<video src="${u}" controls muted playsinline preload="metadata"></video>` : `<img src="${u}" alt="Meme${m.handle?" by @"+esc(m.handle):""}" loading="lazy">`;
+  const cap = m.handle ? `<a href="https://x.com/${esc(m.handle)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>` : "Anonymous fool";
+  return `<figure class="meme">${media}<figcaption>${cap}</figcaption></figure>`;
+}
+function renderHall(){
+  const hall = $("hall");
+  if (!memeRows.length) { hall.innerHTML = `<div class="empty">The hall is empty. Be the first fool.</div>`; $("hallMore").classList.add("hidden"); return; }
+  memeShown = Math.min(memeRows.length, Math.max(memeShown, PAGE_M));
+  hall.innerHTML = memeRows.slice(0, memeShown).map(memeHTML).join("");
+  $("hallMore").classList.toggle("hidden", memeShown >= memeRows.length);
+  $("hallCount").textContent = `${fmt(memeRows.length)} ${memeRows.length===1?"meme":"memes"} in the hall` + (memeDemo ? " (preview with sample memes)" : "");
+}
+async function loadHall(force){
+  if (hallLoaded && !force) return;
+  if (memeDemo) { memeRows = demoMemes(memeDemo); hallLoaded = true; renderHall(); return; }
+  try {
+    const r = await fetch(`${SB}/rest/v1/gft_memes?select=path,handle,created_at&approved=eq.true&order=created_at.desc&limit=1000`, { headers: H });
+    if (!r.ok) throw new Error(r.status);
+    memeRows = await r.json(); hallLoaded = true; renderHall();
+  } catch { $("hall").innerHTML = `<div class="empty">The hall couldn't load. Try again in a minute.</div>`; }
+}
+$("hallMore").onclick = () => { memeShown += PAGE_M; renderHall(); };
+$("openMeme").onclick = () => $("memeDlg").showModal();
+$("closeMeme").onclick = () => $("memeDlg").close();
+$("memeDlg").addEventListener("click", e => { if (e.target === $("memeDlg")) $("memeDlg").close(); });
+const ALLOWED = ["image/png","image/jpeg","image/gif","image/webp","video/mp4"];
+let file = null;
+$("memeFile").addEventListener("change", e => {
+  const f = e.target.files[0]; file = null; $("memeStatus").textContent = "";
+  if (!f) return;
+  if (!ALLOWED.includes(f.type)) { $("memeStatus").textContent = "That file type isn't supported. Use PNG, JPG, GIF, WebP or MP4."; return; }
+  if (f.size > 10*1024*1024) { $("memeStatus").textContent = "That file is over 10 MB. Try a smaller one."; return; }
+  file = f; const u = URL.createObjectURL(f);
+  $("dropInner").innerHTML = f.type.startsWith("video") ? `<video src="${u}" muted autoplay loop playsinline></video>` : `<img src="${u}" alt="Your meme">`;
+});
+$("memeForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!file) { $("memeStatus").textContent = "Choose a meme first."; return; }
+  const btn = $("memeSend"); btn.disabled = true; $("memeStatus").textContent = "Adding it to the hall…";
+  const ext = {"image/png":"png","image/jpeg":"jpg","image/gif":"gif","image/webp":"webp","video/mp4":"mp4"}[file.type];
+  const path = `m/${Date.now()}-${Math.random().toString(36).slice(2,10)}.${ext}`;
+  try {
+    const up = await fetch(`${SB}/storage/v1/object/${BUCKET}/${path}`, { method:"POST", headers:{...H, "Content-Type":file.type, "x-upsert":"false"}, body:file });
+    if (!up.ok) throw new Error("upload " + up.status);
+    const row = await fetch(`${SB}/rest/v1/gft_memes`, { method:"POST", headers:{...H, "Content-Type":"application/json", Prefer:"return=minimal"},
+      body: JSON.stringify({ path, handle: clean($("memeHandle").value) || null }) });
+    if (!row.ok) throw new Error("save " + row.status);
+    $("memeStatus").textContent = "Sent. It'll appear in the hall once it's approved.";
+    file = null; $("memeFile").value = ""; $("dropInner").innerHTML = `<div class="hint">Choose another meme</div><small>PNG, JPG, GIF, WebP or MP4, up to 10 MB</small>`;
+  } catch (err) {
+    $("memeStatus").textContent = "That didn't go through. Check the file and try again.";
+  } finally { btn.disabled = false; }
+});
+})();
+</script>
+</body>
+</html>
