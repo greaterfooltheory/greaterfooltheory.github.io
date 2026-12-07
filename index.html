@@ -814,19 +814,23 @@ $("hall").addEventListener("click", async e => {
   const src = b.dataset.src, h = b.dataset.h;
   const text = `From the Hall of Fools${h ? ` (by @${h})` : ""}.\n\nYou're not the fool. The guy after you is.\n\n${C.TICKER||"$GFT"}${has ? "\n" + C.CA : ""}`;
   const site = "https://" + (C.SITE || "greaterfooltheory.fun") + "/#memes";
+  const isPhone = matchMedia("(pointer: coarse)").matches && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const intent = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(site)}`;
+  // computers: open X straight away (before anything slow, so the browser doesn't block it), then save the picture
+  let xWin = null;
+  if (b.dataset.act === "post" && !isPhone) xWin = window.open(intent, "_blank", "noopener");
   b.disabled = true;
   try {
     const f = await memeFile(src);
     if (b.dataset.act === "save") { saveFile(f); toast("Meme saved"); return; }
-    // phones: share the picture straight into the X app
-    if (navigator.canShare && navigator.canShare({ files: [f] })) {
-      try { await navigator.share({ files: [f], text: text + "\n" + site }); return; } catch (err) { if (err && err.name === "AbortError") return; }
+    if (isPhone && navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f], text: text + "\n" + site }); return; }
+      catch (err) { if (err && err.name === "AbortError") return; }
+      window.open(intent, "_blank", "noopener");
     }
-    // computers: save the picture, open X with the text ready, then attach it
     saveFile(f);
-    window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(site)}`, "_blank", "noopener");
     toast("Meme saved. Attach it to your post on X");
-  } catch { toast("Couldn't get that meme. Try again."); }
+  } catch { if (b.dataset.act === "post" && !xWin) window.open(intent, "_blank", "noopener"); toast("Couldn't get that meme. Try again."); }
   finally { b.disabled = false; }
 });
 $("openMeme").onclick = () => $("memeDlg").showModal();
