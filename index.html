@@ -828,6 +828,16 @@ $("hall").addEventListener("click", async e => {
     // links to the meme's own page, which X shows as a big picture card of that meme
     const link = id ? `https://${C.SITE || "greaterfooltheory.fun"}/m/${id}/` : `https://${C.SITE || "greaterfooltheory.fun"}/#memes`;
     const text = `From the Hall of Fools${h ? ` (by @${h})` : ""}.\n\nYou're not the fool. The guy after you is.\n\n${C.TICKER||"$GFT"}${has ? "\n" + C.CA : ""}`;
+    const isPhone = matchMedia("(pointer: coarse)").matches && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isPhone && navigator.canShare) {
+      // phones: hand the actual picture to the share sheet, so it's attached in the X app
+      b.disabled = true;
+      try {
+        const f = await memeFile(src);
+        if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: text + "\n" + link }); return; }
+      } catch (err) { if (err && err.name === "AbortError") return; }
+      finally { b.disabled = false; }
+    }
     window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`, "_blank", "noopener");
     return;
   }
