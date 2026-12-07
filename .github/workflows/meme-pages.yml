@@ -1,0 +1,28 @@
+name: Meme pages
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/meme-pages.mjs", ".github/workflows/meme-pages.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: meme-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/meme-pages.mjs
+      - name: Commit new meme pages
+        run: |
+          git config user.name "Greater Fool"
+          git config user.email "greaterfooltheory@users.noreply.github.com"
+          git add -A m
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "Update meme pages" && git push; fi

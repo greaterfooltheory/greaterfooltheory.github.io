@@ -790,12 +790,12 @@ function demoMemes(n){
   return Array.from({length:n},(_,i)=>({demo:true, pic:pics[i%pics.length], cap:caps[(i*5)%caps.length], ar:ar[(i*7)%ar.length], handle: who[(i*3)%who.length] ? who[(i*3)%who.length]+(100+i*37%900) : null}));
 }
 function memeHTML(m){
-  const acts = (src, h) => `<div class="mact"><button class="mbtn" type="button" data-act="save" data-src="${src}" data-h="${esc(h||"")}">Save</button><button class="mbtn x" type="button" data-act="post" data-src="${src}" data-h="${esc(h||"")}">Post on X</button></div>`;
+  const acts = (src, h, id) => `<div class="mact"><button class="mbtn" type="button" data-act="save" data-src="${src}" data-h="${esc(h||"")}">Save</button><button class="mbtn x" type="button" data-act="post" data-src="${src}" data-h="${esc(h||"")}" data-id="${id||""}">Post on X</button></div>`;
   if (m.demo) return `<figure class="meme"><img src="${m.pic}" alt="Sample meme" loading="lazy" style="aspect-ratio:${m.ar};object-fit:cover"><span class="mt">${esc(m.cap)}</span><figcaption>${m.handle ? "@"+esc(m.handle) : "Anonymous fool"}</figcaption>${acts(m.pic, m.handle)}</figure>`;
   const u = pub(m.path), v = /\.mp4$/i.test(m.path);
   const media = v ? `<video src="${u}" controls muted playsinline preload="metadata"></video>` : `<img src="${u}" alt="Meme${m.handle?" by @"+esc(m.handle):""}" loading="lazy">`;
   const cap = m.handle ? `<a href="https://x.com/${esc(m.handle)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>` : "Anonymous fool";
-  return `<figure class="meme">${media}<figcaption>${cap}</figcaption>${acts(u, m.handle)}</figure>`;
+  return `<figure class="meme">${media}<figcaption>${cap}</figcaption>${acts(u, m.handle, m.id)}</figure>`;
 }
 function renderHall(){
   const hall = $("hall");
@@ -809,7 +809,7 @@ async function loadHall(force){
   if (hallLoaded && !force) return;
   if (memeDemo) { memeRows = demoMemes(memeDemo); hallLoaded = true; renderHall(); return; }
   try {
-    const r = await fetch(`${SB}/rest/v1/gft_memes?select=path,handle,created_at&approved=eq.true&order=created_at.desc&limit=1000`, { headers: H });
+    const r = await fetch(`${SB}/rest/v1/gft_memes?select=id,path,handle,created_at&approved=eq.true&order=created_at.desc&limit=1000`, { headers: H });
     if (!r.ok) throw new Error(r.status);
     memeRows = await r.json(); hallLoaded = true; renderHall();
   } catch { $("hall").innerHTML = `<div class="empty">The hall couldn't load. Try again in a minute.</div>`; }
@@ -823,26 +823,17 @@ async function memeFile(src){
 function saveFile(f){ const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }
 $("hall").addEventListener("click", async e => {
   const b = e.target.closest(".mbtn"); if (!b) return;
-  const src = b.dataset.src, h = b.dataset.h;
-  const text = `From the Hall of Fools${h ? ` (by @${h})` : ""}.\n\nYou're not the fool. The guy after you is.\n\n${C.TICKER||"$GFT"}${has ? "\n" + C.CA : ""}`;
-  const site = "https://" + (C.SITE || "greaterfooltheory.fun") + "/#memes";
-  const isPhone = matchMedia("(pointer: coarse)").matches && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const intent = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(site)}`;
-  // computers: open X straight away (before anything slow, so the browser doesn't block it), then save the picture
-  let xWin = null;
-  if (b.dataset.act === "post" && !isPhone) { window.open(intent, "_blank", "noopener"); xWin = true; }
+  const src = b.dataset.src, h = b.dataset.h, id = b.dataset.id;
+  if (b.dataset.act === "post") {
+    // links to the meme's own page, which X shows as a big picture card of that meme
+    const link = id ? `https://${C.SITE || "greaterfooltheory.fun"}/m/${id}/` : `https://${C.SITE || "greaterfooltheory.fun"}/#memes`;
+    const text = `From the Hall of Fools${h ? ` (by @${h})` : ""}.\n\nYou're not the fool. The guy after you is.\n\n${C.TICKER||"$GFT"}${has ? "\n" + C.CA : ""}`;
+    window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`, "_blank", "noopener");
+    return;
+  }
   b.disabled = true;
-  try {
-    const f = await memeFile(src);
-    if (b.dataset.act === "save") { saveFile(f); toast("Meme saved"); return; }
-    if (isPhone && navigator.canShare && navigator.canShare({ files: [f] })) {
-      try { await navigator.share({ files: [f], text: text + "\n" + site }); return; }
-      catch (err) { if (err && err.name === "AbortError") return; }
-      window.open(intent, "_blank", "noopener");
-    }
-    saveFile(f);
-    toast("Meme saved. Attach it to your post on X");
-  } catch { if (b.dataset.act === "post" && !xWin) window.open(intent, "_blank", "noopener"); toast("Couldn't get that meme. Try again."); }
+  try { saveFile(await memeFile(src)); toast("Meme saved"); }
+  catch { toast("Couldn't save that meme. Try again."); }
   finally { b.disabled = false; }
 });
 $("openMeme").onclick = () => $("memeDlg").showModal();
