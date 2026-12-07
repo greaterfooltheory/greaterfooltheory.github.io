@@ -41,7 +41,9 @@ canvas{display:block;width:100%;height:auto}
 .prize{display:flex;gap:8px;margin-bottom:10px}
 .prize div{flex:1;text-align:center;border:2px solid var(--ink);border-radius:8px;padding:6px 2px;background:#fbf3df;font:15px Spectral,serif}
 .prize b{display:block;font:24px "IM Fell English",serif}
-.timer{text-align:center;font:italic 18px "IM Fell English",serif;color:var(--plum);margin-bottom:10px}
+.timer{text-align:center;font:italic 18px "IM Fell English",serif;color:var(--plum);margin-bottom:4px}
+.plays{text-align:center;font-size:14px;color:var(--ink2);margin-bottom:12px}
+.plays b{color:var(--ink);font-weight:700}
 ol.lb{list-style:none;margin:0;padding:0;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#fbf3df}
 ol.lb li{display:flex;justify-content:space-between;padding:7px 12px;border-top:1px solid rgba(43,29,18,.15);font-size:16px}
 ol.lb li:first-child{border-top:0}
@@ -106,6 +108,7 @@ ol.lb a{color:inherit;text-decoration:none} ol.lb a:hover{text-decoration:underl
       </div>
       <div class="prize"><div><b>5 SOL</b>1st</div><div><b>3 SOL</b>2nd</div><div><b>2 SOL</b>3rd</div></div>
       <div class="timer" id="timer"></div>
+      <div class="plays" id="plays" aria-live="polite"></div>
       <div class="lbhead"><h3>Leaderboard</h3><span class="yourrank" id="yourRank"></span></div>
       <ol class="lb" id="lb"><li><span>Loading&hellip;</span></li></ol>
       <p class="note">Best tower counts. Prizes go to the wallet you entered. Top 3 must still hold $10+ of $GFT when it ends, and top runs are replayed and checked before paying out. Anyone can practise without entering.</p>
@@ -188,7 +191,7 @@ $("entryForm").addEventListener("submit", async e => {
     if (res === "handle_taken") { st.textContent = "That X handle is already entered with a different wallet."; st.className = "status bad"; return; }
     if (res === "wallet_taken") { st.textContent = "That wallet is already entered with a different X handle."; st.className = "status bad"; return; }
     me = { handle, wallet, usd }; try { localStorage.setItem("gft_tower_me", JSON.stringify(me)); } catch {}
-    showMe(); loadLb(); toastResult("You're in. Every tower you build now counts.");
+    showMe(); loadLb(); loadStats(); toastResult("You're in. Every tower you build now counts.");
   } catch (err) { st.textContent = "Couldn't check right now. Try again in a minute."; st.className = "status bad"; }
   finally { $("enterBtn").disabled = false; }
 });
@@ -210,6 +213,15 @@ async function loadLb(){
 async function loadContest(){
   try { const r = await fetch(`${SB}/rest/v1/gft_contest_public?select=start_at,end_at&limit=1`, { headers: HDR }).then(r => r.json()); contest = r && r[0] || null; } catch { contest = null; }
   tickTimer(); setInterval(tickTimer, 1000);
+}
+let stats = null;
+function showStats(){
+  if (!stats) return;
+  const n = x => Number(x||0).toLocaleString("en-GB");
+  $("plays").innerHTML = `<b>${n(stats.plays)}</b> ${stats.plays==1?"tower":"towers"} built · <b>${n(stats.entrants)}</b> ${stats.entrants==1?"fool":"fools"} in the contest`;
+}
+async function loadStats(){
+  try { const r = await fetch(`${SB}/rest/v1/gft_stats_public?select=plays,entrants&limit=1`, { headers: HDR }).then(r => r.json()); if (r && r[0]) { stats = r[0]; showStats(); } } catch {}
 }
 function tickTimer(){
   const el = $("timer"), now = Date.now();
@@ -242,6 +254,7 @@ function handleEvents(){
 async function over(title){
   const score = S.score(); best = Math.max(best, score);
   const run = { seed: S.seed, drops: S.drops.slice(), score };
+  if (run.drops.length) { if (stats) { stats.plays = Number(stats.plays) + 1; showStats(); } rpc("gft_add_play", {}).catch(() => {}); }
   setTimeout(() => {
     $("endTitle").textContent = title;
     $("endText").textContent = `You stacked ${score} ${score===1?"fool":"fools"}. Your best: ${best}.`;
@@ -397,7 +410,7 @@ $("wrap").addEventListener("pointerdown", e => { if (e.target.closest("button"))
 addEventListener("keydown", e => { if (e.code === "Space" && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); if (S) S.drop(); } });
 $("muteBtn").onclick = e => { muted = !muted; e.target.textContent = muted ? "Sound off" : "Sound on"; };
 if (me) $("h").value = "@" + me.handle;
-showMe(); loadLb(); loadContest(); setInterval(loadLb, 30000);
+showMe(); loadLb(); loadContest(); loadStats(); setInterval(() => { loadLb(); loadStats(); }, 30000);
 requestAnimationFrame(loop);
 if (location.search.includes("debug")) window.__tof = { S: () => S };
 })();
