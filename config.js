@@ -2,7 +2,7 @@
 window.GFT = {
   NAME: "Greater Fool Theory",
   TICKER: "$GFT",
-  CA: "",                                   // paste the contract address here
+  CA: "5wMQ1HyLnNbooA7PudCzAvv5Cv6k9GNeM2XNdbUcpump",
   X_URL: "https://x.com/greaterfoolgft",    // change if you got a different handle
   SITE: "greaterfooltheory.fun",
   // meme uploads (public publishable key only)
