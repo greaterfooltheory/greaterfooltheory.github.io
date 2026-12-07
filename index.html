@@ -192,6 +192,11 @@ canvas{display:block;width:100%;height:auto}
 .meme .mt{position:absolute;left:0;right:0;top:8px;padding:0 10px;text-align:center;font:clamp(18px,1.8vw,24px)/1.1 "IM Fell English",Georgia,serif;color:#fff;
   -webkit-text-stroke:1px #2b1d12;text-shadow:0 2px 3px rgba(0,0,0,.6);pointer-events:none}
 .more{display:flex;justify-content:center;margin-top:10px}
+.mact{display:flex;gap:8px;padding:0 10px 10px}
+.mbtn{flex:1;font:600 14px Spectral,serif;border:1.5px solid var(--ink);border-radius:999px;padding:6px 10px;background:var(--parch);color:var(--ink);cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+.mbtn.x{background:var(--emerald);color:#fbefd6}
+.mbtn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+.mbtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* line wall */
 .near{margin-top:6px;color:var(--ink2);min-height:1.4em}
 .near a{font-weight:600}
@@ -773,11 +778,12 @@ function demoMemes(n){
   return Array.from({length:n},(_,i)=>({demo:true, pic:pics[i%pics.length], cap:caps[(i*5)%caps.length], ar:ar[(i*7)%ar.length], handle: who[(i*3)%who.length] ? who[(i*3)%who.length]+(100+i*37%900) : null}));
 }
 function memeHTML(m){
-  if (m.demo) return `<figure class="meme"><img src="${m.pic}" alt="Sample meme" loading="lazy" style="aspect-ratio:${m.ar};object-fit:cover"><span class="mt">${esc(m.cap)}</span><figcaption>${m.handle ? "@"+esc(m.handle) : "Anonymous fool"}</figcaption></figure>`;
+  const acts = (src, h) => `<div class="mact"><button class="mbtn" type="button" data-act="save" data-src="${src}" data-h="${esc(h||"")}">Save</button><button class="mbtn x" type="button" data-act="post" data-src="${src}" data-h="${esc(h||"")}">Post on X</button></div>`;
+  if (m.demo) return `<figure class="meme"><img src="${m.pic}" alt="Sample meme" loading="lazy" style="aspect-ratio:${m.ar};object-fit:cover"><span class="mt">${esc(m.cap)}</span><figcaption>${m.handle ? "@"+esc(m.handle) : "Anonymous fool"}</figcaption>${acts(m.pic, m.handle)}</figure>`;
   const u = pub(m.path), v = /\.mp4$/i.test(m.path);
   const media = v ? `<video src="${u}" controls muted playsinline preload="metadata"></video>` : `<img src="${u}" alt="Meme${m.handle?" by @"+esc(m.handle):""}" loading="lazy">`;
   const cap = m.handle ? `<a href="https://x.com/${esc(m.handle)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>` : "Anonymous fool";
-  return `<figure class="meme">${media}<figcaption>${cap}</figcaption></figure>`;
+  return `<figure class="meme">${media}<figcaption>${cap}</figcaption>${acts(u, m.handle)}</figure>`;
 }
 function renderHall(){
   const hall = $("hall");
@@ -797,6 +803,32 @@ async function loadHall(force){
   } catch { $("hall").innerHTML = `<div class="empty">The hall couldn't load. Try again in a minute.</div>`; }
 }
 $("hallMore").onclick = () => { memeShown += PAGE_M; renderHall(); };
+async function memeFile(src){
+  const b = await fetch(src).then(r => { if (!r.ok) throw new Error(); return r.blob(); });
+  const ext = (b.type.split("/")[1] || "png").replace("jpeg","jpg");
+  return new File([b], `greater-fool-meme.${ext}`, { type: b.type });
+}
+function saveFile(f){ const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }
+$("hall").addEventListener("click", async e => {
+  const b = e.target.closest(".mbtn"); if (!b) return;
+  const src = b.dataset.src, h = b.dataset.h;
+  const text = `From the Hall of Fools${h ? ` (by @${h})` : ""}.\n\nYou're not the fool. The guy after you is.\n\n${C.TICKER||"$GFT"}${has ? "\n" + C.CA : ""}`;
+  const site = "https://" + (C.SITE || "greaterfooltheory.fun") + "/#memes";
+  b.disabled = true;
+  try {
+    const f = await memeFile(src);
+    if (b.dataset.act === "save") { saveFile(f); toast("Meme saved"); return; }
+    // phones: share the picture straight into the X app
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f], text: text + "\n" + site }); return; } catch (err) { if (err && err.name === "AbortError") return; }
+    }
+    // computers: save the picture, open X with the text ready, then attach it
+    saveFile(f);
+    window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(site)}`, "_blank", "noopener");
+    toast("Meme saved. Attach it to your post on X");
+  } catch { toast("Couldn't get that meme. Try again."); }
+  finally { b.disabled = false; }
+});
 $("openMeme").onclick = () => $("memeDlg").showModal();
 $("closeMeme").onclick = () => $("memeDlg").close();
 $("memeDlg").addEventListener("click", e => { if (e.target === $("memeDlg")) $("memeDlg").close(); });
