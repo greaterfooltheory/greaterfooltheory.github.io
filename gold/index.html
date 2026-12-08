@@ -77,11 +77,11 @@ ol.lb a{color:inherit;text-decoration:none} ol.lb a:hover{text-decoration:underl
         <canvas id="c" width="480" height="680" aria-label="Catch the Gold game"></canvas>
         <div class="overlay" id="startOv"><div>
           <h2>Fill the bag</h2>
-          <p>Slide your finger, move your mouse or use the arrow keys to move the jester. Catch the gold in his sack. Three tomatoes and you're out.</p>
+          <p>You have 60 seconds. Slide your finger, move your mouse or use the arrow keys to catch as much gold as you can. Tomatoes cost you time.</p>
           <button class="btn gold" id="startBtn" type="button">Start catching</button>
         </div></div>
         <div class="overlay hidden" id="endOv"><div>
-          <h2 id="endTitle">Splat.</h2>
+          <h2 id="endTitle">Time's up.</h2>
           <p id="endText"></p>
           <div class="result" id="result" aria-live="polite"></div>
           <button class="btn gold" id="againBtn" type="button">Catch again</button>
@@ -93,11 +93,12 @@ ol.lb a{color:inherit;text-decoration:none} ol.lb a:hover{text-decoration:underl
     <aside class="side">
       <h3>How it works</h3>
       <ul class="how">
+        <li><b>60 seconds.</b> Most gold wins.</li>
         <li><b>Gold coin:</b> 1 gold. <b>Money bag:</b> 5 gold.</li>
-        <li>Catch 10 in a row and every catch is worth more, up to 5 times. Miss one and it resets.</li>
-        <li><b>The crown</b> turns you into the Greater Fool for a few seconds: bigger sack, double gold.</li>
-        <li><b>Rotten tomatoes</b> and <b>rugs</b> cost you a bell. Lose all three and it's over.</li>
-        <li>Every 150 gold, a grateful fool gives you a bell back.</li>
+        <li>Catch 10 in a row and every catch is worth more, up to 5 times. Let one drop and it resets.</li>
+        <li><b>The crown</b> makes you the Greater Fool for 7 seconds: bigger sack, double gold.</li>
+        <li><b>Rotten tomatoes</b> cost you 3 seconds. <b>Rugs</b> take 10 gold. Both break your streak.</li>
+        <li>Three rounds: the market opens, the fools get greedy, then the final 20 seconds are a frenzy.</li>
       </ul>
       <div class="entry" id="entryBox">
         <form id="nameForm">
@@ -123,6 +124,8 @@ ol.lb a{color:inherit;text-decoration:none} ol.lb a:hover{text-decoration:underl
 const C = window.GFT || {};
 const $ = id => document.getElementById(id);
 const cv = $("c"), g = cv.getContext("2d");
+const ROUND = 60 * 60; // 60 seconds at 60 steps a second
+const PHASES = [{at: 0, text: "Round 1: the market opens.", every: 30, hazard: 0.14, bag: 0.06, speed: 2.8}, {at: 20, text: "Round 2: the fools get greedy.", every: 22, hazard: 0.24, bag: 0.08, speed: 3.9}, {at: 40, text: "Final round: market frenzy!", every: 14, hazard: 0.28, bag: 0.15, speed: 5.0}];
 const W = 480, H = 680, GROUND = H - 70, BH = 58, PY = GROUND - BH;
 const SB = C.SUPABASE_URL, KEY = C.SUPABASE_KEY, HDR = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
 const rpc = (fn, body) => fetch(`${SB}/rest/v1/rpc/${fn}`, { method: "POST", headers: HDR, body: JSON.stringify(body) });
@@ -140,7 +143,8 @@ const sSplat = () => { noise(.35, .45, 600); tone(150, .3, "sine", .25, .4); };
 const sRug = () => { tone(300, .6, "sawtooth", .08, .25); noise(.5, .25, 400); };
 const sCrown = () => { [523, 659, 784, 1047].forEach((f,i) => tone(f, .35, "triangle", .13, 0, i*.09)); };
 const sMiss = () => tone(260, .18, "sine", .06, .7);
-const sLife = () => { [784, 1047].forEach((f,i) => tone(f, .3, "sine", .14, 0, i*.1)); };
+const sTick = () => tone(1500, .06, "square", .05);
+const sEnd = () => { [784, 659, 523].forEach((f,i) => tone(f, .35, "triangle", .13, 0, i*.12)); };
 
 // ---------- name ----------
 const cleanHandle = s => (s||"").trim().replace(/^@+/,"").replace(/[^A-Za-z0-9_]/g,"").slice(0,15);
@@ -184,7 +188,7 @@ let px = W/2, target = W/2, keyDir = 0, hasPointer = false;
 try { best = +localStorage.getItem("gft_gold_best") || 0; } catch {}
 function start(){
   ac();
-  S = { state: "play", steps: 0, score: 0, lives: 3, combo: 0, items: [], spawnIn: 40, crown: 0, nextLife: 150, caught: 0, capsShown: {} };
+  S = { state: "play", steps: 0, score: 0, time: ROUND, combo: 0, items: [], spawnIn: 30, crown: 0, caught: 0, capsShown: {}, phase: 0 };
   parts = []; floats = []; splats = []; msg = null; caption = null; shake = 0; px = target = W/2;
   $("startOv").classList.add("hidden"); $("endOv").classList.add("hidden"); $("result").textContent = "";
 }
@@ -192,23 +196,28 @@ const mult = () => 1 + Math.min(4, Math.floor(S.combo / 10));
 const mouthW = () => S && S.crown > 0 ? 104 : 66;
 const mouthY = () => PY - 62;
 function spawn(){
-  const sec = S.steps / 60;
-  const hazard = Math.min(0.42, 0.12 + sec * 0.0035);
-  const speed = 2.5 + Math.min(4.2, sec * 0.045) + Math.random() * 0.9;
+  const sec = S.steps / 60, P = PHASES[S.phase];
+  const hazard = P.hazard;
+  const speed = P.speed + Math.random() * 0.9;
   const x = 30 + Math.random() * (W - 60);
   const r = Math.random();
   let type = "coin";
-  if (sec > 12 && S.crown <= 0 && !S.items.some(i => i.type === "crown") && r < 0.022) type = "crown";
-  else if (r < 0.022 + hazard) type = sec > 25 && Math.random() < 0.3 ? "rug" : "tomato";
-  else if (r < 0.022 + hazard + 0.07) type = "bag";
-  const it = { type, x, y: -30, vy: type === "bag" ? speed * 1.15 : type === "crown" ? speed * 0.8 : speed, rot: Math.random() * 6, vr: (Math.random() - .5) * 0.2, sway: sec > 40 && type === "coin" ? Math.random() * 1.2 : 0, ph: Math.random() * 6 };
+  if (sec > 8 && S.crown <= 0 && !S.items.some(i => i.type === "crown") && r < 0.025) type = "crown";
+  else if (r < 0.025 + hazard) type = S.phase > 0 && Math.random() < 0.3 ? "rug" : "tomato";
+  else if (r < 0.025 + hazard + P.bag) type = "bag";
+  const it = { type, x, y: -30, vy: type === "bag" ? speed * 1.15 : type === "crown" ? speed * 0.8 : speed, rot: Math.random() * 6, vr: (Math.random() - .5) * 0.2, sway: S.phase === 2 && type === "coin" ? Math.random() * 1.2 : 0, ph: Math.random() * 6 };
   S.items.push(it);
-  S.spawnIn = Math.max(14, 46 - sec * 0.5) * (0.75 + Math.random() * 0.5);
+  S.spawnIn = P.every * (0.75 + Math.random() * 0.5);
 }
 function burst(x, y, n, color, power = 4, grav = .25){ for (let i=0;i<n;i++) parts.push({x, y, vx:(Math.random()-.5)*power*2, vy:-Math.random()*power-1, r:2+Math.random()*3, c:color, life:30+Math.random()*25, g:grav}); }
 function floater(x, y, text, color){ floats.push({x, y, text, color, life: 50}); }
 function step(){
   S.steps++;
+  S.time--;
+  const sec = S.steps / 60;
+  if (S.phase < PHASES.length - 1 && sec >= PHASES[S.phase + 1].at) { S.phase++; caption = { text: PHASES[S.phase].text, life: 150 }; sCrown(); }
+  if (S.time <= 600 && S.time > 0 && S.time % 60 === 0) sTick();
+  if (S.time <= 0) { S.time = 0; over("Time's up."); return; }
   // movement
   if (keyDir) { px += keyDir * 9; target = px; } else px += Math.max(-15, Math.min(15, target - px));
   px = Math.max(36, Math.min(W - 36, px));
@@ -224,8 +233,7 @@ function step(){
   }
   S.items = S.items.filter(i => !i.done);
   // milestones
-  for (const k of Object.keys(CAPS)) if (S.score >= +k && !S.capsShown[k]) { S.capsShown[k] = 1; caption = { text: CAPS[k], life: 170 }; }
-  if (S.score >= S.nextLife) { S.nextLife += 150; if (S.lives < 3) { S.lives++; sLife(); msg = { text: "A grateful fool gives you a bell.", life: 70 }; } }
+  if (!caption || caption.life <= 0) for (const k of Object.keys(CAPS)) if (S.score >= +k && !S.capsShown[k]) { S.capsShown[k] = 1; caption = { text: CAPS[k], life: 170 }; }
 }
 function catchItem(it){
   const my = mouthY(), dbl = S.crown > 0 ? 2 : 1;
@@ -241,10 +249,9 @@ function catchItem(it){
     S.crown = 60 * 7; sCrown(); burst(it.x, my, 26, "#f2c94c", 5);
     msg = { text: "You're the Greater Fool!", life: 80 };
   } else {
-    S.lives--; S.combo = 0; shake = 16;
-    if (it.type === "rug") { sRug(); msg = { text: "Rugged!", life: 60 }; burst(it.x, my, 14, "#7a1f2b", 4); }
-    else { sSplat(); msg = { text: "Splat!", life: 50 }; burst(it.x, my, 22, "#b3261e", 5); }
-    if (S.lives <= 0) over(it.type === "rug" ? "Rugged." : "Splat.");
+    S.combo = 0; shake = 16;
+    if (it.type === "rug") { const lost = Math.min(10, S.score); S.score -= lost; sRug(); msg = { text: "Rugged!", life: 60 }; floater(it.x, my - 20, `-${lost} gold`, "#7a1f2b"); burst(it.x, my, 14, "#7a1f2b", 4); }
+    else { S.time = Math.max(0, S.time - 180); sSplat(); msg = { text: "Splat! -3 seconds", life: 55 }; floater(it.x, my - 20, "-3s", "#9b2a1f"); burst(it.x, my, 22, "#b3261e", 5); }
   }
 }
 function dropItem(it){
@@ -252,13 +259,13 @@ function dropItem(it){
   if (it.type === "tomato") { splats.push({x: it.x, life: 240}); burst(it.x, GROUND + 4, 6, "#b3261e", 2); }
 }
 function over(title){
-  S.state = "over";
+  S.state = "over"; sEnd();
   const score = S.score, ms = Math.round(S.steps * 1000 / 60), newBest = score > best;
   best = Math.max(best, score); try { localStorage.setItem("gft_gold_best", best); } catch {}
   if (ms > 3000) { if (stats) { stats.plays = Number(stats.plays) + 1; showStats(); } rpc("gft_add_gold_play", {}).catch(() => {}); }
   setTimeout(() => {
     $("endTitle").textContent = title;
-    $("endText").textContent = `You caught ${fmtN(score)} gold.${newBest && score > 0 ? " A new personal best." : ` Your best: ${fmtN(best)}.`}`;
+    $("endText").textContent = `You caught ${fmtN(score)} gold in 60 seconds.${newBest && score > 0 ? " A new personal best." : ` Your best: ${fmtN(best)}.`}`;
     $("endOv").classList.remove("hidden"); $("againBtn").focus();
   }, 900);
   if (!me) { $("result").textContent = "Add your X handle to save scores to the board."; return; }
@@ -400,7 +407,7 @@ function stall(x, w, c1, c2, flip){
   g.fillStyle = flip ? "#c84a32" : "#e0b04a"; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(x + 14 + i * (w - 28) / 5, GROUND - 50, 6, 0, 7); g.fill(); g.stroke(); }
 }
 function background(){
-  const h = S ? Math.min(2600, 300 + S.steps * 0.3) : 300;
+  const h = S ? 300 + (1 - S.time / ROUND) * 1500 : 300;
   const [top, bot] = skyAt(h);
   const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, top); sky.addColorStop(1, bot);
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
@@ -442,6 +449,21 @@ function paper(){
     const vg = x.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(70,40,15,.35)"); x.fillStyle = vg; x.fillRect(0,0,W,H); paper.c = c; }
   g.drawImage(paper.c, 0, 0);
 }
+function hourglass(steps, dark){
+  const secs = Math.ceil(steps / 60), low = secs <= 10 && S && S.state === "play";
+  g.save(); g.translate(26, 32);
+  g.fillStyle = "#e9d6a6"; g.strokeStyle = INK; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(-9, -15); g.lineTo(9, -15); g.lineTo(1.5, 0); g.lineTo(9, 15); g.lineTo(-9, 15); g.lineTo(-1.5, 0); g.closePath(); g.fill(); g.stroke();
+  const k = steps / ROUND; g.fillStyle = "#c9952e";
+  g.beginPath(); g.moveTo(-9 + 7.5*(1-k), -15 + 15*(1-k)); g.lineTo(9 - 7.5*(1-k), -15 + 15*(1-k)); g.lineTo(1.5, 0); g.lineTo(-1.5, 0); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(-9, 15); g.lineTo(9, 15); g.lineTo(9 - 7.5*(1-k), 15 - 15*(1-k)); g.lineTo(-9 + 7.5*(1-k), 15 - 15*(1-k)); g.closePath(); g.fill();
+  g.fillStyle = "#6a4a2a"; g.fillRect(-12, -19, 24, 4); g.fillRect(-12, 15, 24, 4);
+  g.restore();
+  const pulse = low ? 1 + Math.sin(t * 0.3) * 0.08 : 1;
+  g.save(); g.translate(46, 42); g.scale(pulse, pulse);
+  g.font = '28px "IM Fell English", Georgia, serif'; g.textAlign = "left"; g.fillStyle = low ? "#b3261e" : (dark ? "#f6e3b0" : INK);
+  g.fillText(`${secs}s`, 0, 0); g.restore(); g.textAlign = "center";
+}
 function bell(x, y, on){
   g.save(); g.translate(x, y); g.globalAlpha = on ? 1 : 0.28;
   g.fillStyle = "#e0b04a"; g.strokeStyle = INK; g.lineWidth = 2;
@@ -470,10 +492,10 @@ function render(){
   g.fillStyle = "#6a2647"; g.beginPath(); g.roundRect(-100, -20, 200, 40, 4); g.fill(); g.stroke();
   g.fillStyle = "#f6e3b0"; g.font = '26px "IM Fell English", Georgia, serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(label, 0, 1);
   g.restore(); g.textBaseline = "alphabetic";
-  const dark = S && 300 + S.steps * 0.3 > 1250;
+  const dark = S && 300 + (1 - S.time / ROUND) * 1500 > 1250;
   g.font = 'italic 16px "IM Fell English", Georgia, serif'; g.fillStyle = dark ? "#e9dcbc" : "#5a4330"; g.textAlign = "center"; g.fillText(`Best ${fmtN(best)}`, W/2, 74);
   // bells (lives) + multiplier
-  for (let i = 0; i < 3; i++) bell(26 + i * 26, 30, S ? i < S.lives : true);
+  hourglass(S ? S.time : ROUND, dark);
   if (S && mult() > 1) { g.font = '26px "IM Fell English", Georgia, serif'; g.fillStyle = dark ? "#f6e3b0" : "#6a2647"; g.textAlign = "right"; g.fillText(`x${mult() * (S.crown > 0 ? 2 : 1)}`, W - 18, 42); g.textAlign = "center"; }
   else if (S && S.crown > 0) { g.font = '26px "IM Fell English", Georgia, serif'; g.fillStyle = dark ? "#f6e3b0" : "#6a2647"; g.textAlign = "right"; g.fillText("x2", W - 18, 42); g.textAlign = "center"; }
   if (caption && caption.life > 0) { g.globalAlpha = Math.min(1, caption.life/30, (170-caption.life)/20+0.001); g.fillStyle = dark ? "#f6e3b0" : INK; g.font = 'italic 21px "IM Fell English", Georgia, serif'; g.fillText(caption.text, W/2, 104); g.globalAlpha = 1; caption.life--; }
@@ -494,7 +516,7 @@ addEventListener("keyup", e => { if ((e.code === "ArrowLeft" || e.code === "KeyA
 $("startBtn").onclick = e => { e.stopPropagation(); start(); };
 $("againBtn").onclick = e => { e.stopPropagation(); start(); };
 $("shareBtn").onclick = e => { e.stopPropagation(); const n = S ? S.score : best;
-  const text = `I caught ${fmtN(n)} gold in the jester's bag before the doubters' tomatoes got me.\n\nThink you can fill a bigger bag, fool?\n\n${C.TICKER||"$GFT"}`;
+  const text = `I caught ${fmtN(n)} gold in the jester's bag in 60 seconds.\n\nThink you can fill a bigger bag, fool?\n\n${C.TICKER||"$GFT"}`;
   window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent("https://greaterfooltheory.fun/gold/")}`, "_blank", "noopener"); };
 $("muteBtn").onclick = e => { muted = !muted; e.target.textContent = muted ? "Sound off" : "Sound on"; };
 document.addEventListener("visibilitychange", () => { last = performance.now(); });
