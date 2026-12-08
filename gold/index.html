@@ -32,6 +32,8 @@ canvas{display:block;width:100%;height:auto}
 html.playing canvas{cursor:none}
 .sndbtn{position:absolute;right:10px;top:62px;z-index:3;width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:rgba(242,228,196,.92);box-shadow:2px 2px 0 var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}
 .sndbtn svg{width:22px;height:22px}
+.pausebtn{top:114px;display:none}
+html.playing .pausebtn{display:grid}
 .sndbtn:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 .controls{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 16px;font-size:15px;color:var(--ink2)}
 .controls b{color:var(--ink)}
@@ -85,6 +87,13 @@ html.playing,html.playing body{overflow:hidden;overscroll-behavior:none;touch-ac
       <div class="stagewrap" id="wrap">
         <canvas id="c" width="480" height="680" aria-label="Catch the Gold game"></canvas>
         <button class="sndbtn" id="sndBtn" type="button" aria-label="Turn sound off" title="Sound (M)"></button>
+        <button class="sndbtn pausebtn" id="pauseBtn" type="button" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#2b1d12"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#2b1d12"/></svg></button>
+        <div class="overlay hidden" id="pauseOv"><div>
+          <h2>Paused</h2>
+          <p id="pauseText">The fools will wait.</p>
+          <button class="btn gold" id="resumeBtn" type="button">Resume</button>
+          <button class="btn" id="endBtn" type="button">End game</button>
+        </div></div>
         <div class="overlay" id="startOv"><div>
           <h2>Fill the bag</h2>
           <p>You have 60 seconds to catch as much gold as you can. Tomatoes cost you time. On a phone, drag anywhere on the screen to move the jester.</p>
@@ -106,6 +115,7 @@ html.playing,html.playing body{overflow:hidden;overscroll-behavior:none;touch-ac
         <b>Laptop</b><span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> arrow keys, <kbd>A</kbd> <kbd>D</kbd>, or move your mouse over the game</span>
         <b>Phone</b><span>Drag anywhere on the screen, so your finger never covers the jester</span>
         <b>Sound</b><span>Speaker in the game corner, or <kbd>M</kbd></span>
+        <b>Pause</b><span>Pause button in the game corner, or <kbd>Esc</kbd></span>
       </div>
       <h3>How it works</h3>
       <ul class="how">
@@ -215,6 +225,21 @@ function start(){
   if (innerWidth < 820) { const r = $("wrap").getBoundingClientRect(); scrollTo({ top: scrollY + r.top - Math.max(4, (innerHeight - r.height) / 2), behavior: "smooth" }); }
   music.playbackRate = 1; playMusic(0.4); sTick();
 }
+function pause(){
+  if (!live()) return;
+  S.prev = S.state; S.state = "paused"; drag = null; keyDir = 0;
+  document.documentElement.classList.remove("playing");
+  fadeMusic(0.08, 300);
+  $("pauseText").textContent = `${fmtN(S.score)} gold so far, ${Math.ceil(S.time / 60)} seconds left. The fools will wait.`;
+  $("pauseOv").classList.remove("hidden"); $("resumeBtn").focus();
+}
+function resume(){
+  if (!S || S.state !== "paused") return;
+  $("pauseOv").classList.add("hidden");
+  S.state = S.prev || "play"; last = performance.now(); acc = 0; target = px;
+  document.documentElement.classList.add("playing");
+  playMusic(0.4);
+}
 function countdown(){
   S.count--;
   if (S.count % 60 === 0) { if (S.count > 0) sTick(); else { S.state = "play"; tone(1320, .25, "triangle", .14); } }
@@ -285,7 +310,7 @@ function dropItem(it){
   if (it.type === "coin" || it.type === "bag") { if (S.combo >= 5) floater(it.x, GROUND - 10, "Missed", "#5a4330"); S.combo = 0; sMiss(); }
   if (it.type === "tomato") { splats.push({x: it.x, life: 240}); burst(it.x, GROUND + 4, 6, "#b3261e", 2); }
 }
-function over(title){
+function over(title, early){
   S.state = "over"; sEnd(); fadeMusic(0.12, 800); music.playbackRate = 1;
   document.documentElement.classList.remove("playing"); drag = null;
   const score = S.score, ms = Math.round(S.steps * 1000 / 60), newBest = score > best;
@@ -293,7 +318,7 @@ function over(title){
   if (ms > 3000) { if (stats) { stats.plays = Number(stats.plays) + 1; showStats(); } rpc("gft_add_gold_play", {}).catch(() => {}); }
   setTimeout(() => {
     $("endTitle").textContent = title;
-    $("endText").textContent = `You caught ${fmtN(score)} gold in 60 seconds.${newBest && score > 0 ? " A new personal best." : ` Your best: ${fmtN(best)}.`}`;
+    $("endText").textContent = `You caught ${fmtN(score)} gold${early ? "" : " in 60 seconds"}.${newBest && score > 0 ? " A new personal best." : ` Your best: ${fmtN(best)}.`}`;
     $("endOv").classList.remove("hidden"); $("againBtn").focus();
   }, 900);
   if (!me) { $("result").textContent = "Add your X handle to save scores to the board."; return; }
@@ -564,6 +589,7 @@ addEventListener("keydown", e => {
   if (e.code === "ArrowLeft" || e.code === "KeyA") { keyDir = -1; e.preventDefault(); }
   if (e.code === "ArrowRight" || e.code === "KeyD") { keyDir = 1; e.preventDefault(); }
   if (e.code === "KeyM") { setSound(!muted); return; }
+  if (e.code === "Escape" || e.code === "KeyP") { e.preventDefault(); if (S && S.state === "paused") resume(); else pause(); return; }
   if ((e.code === "Space" || e.code === "Enter") && (!S || S.state === "over") && document.activeElement === document.body) { e.preventDefault(); start(); }
 });
 addEventListener("keyup", e => { if ((e.code === "ArrowLeft" || e.code === "KeyA") && keyDir === -1) keyDir = 0; if ((e.code === "ArrowRight" || e.code === "KeyD") && keyDir === 1) keyDir = 0; });
@@ -577,6 +603,12 @@ const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="#2b1d12" stroke-w
 function setSound(off){ muted = off; try { localStorage.setItem("gft_gold_muted", off ? "1" : ""); } catch {}
   $("sndBtn").innerHTML = off ? ICON_OFF : ICON_ON; $("sndBtn").setAttribute("aria-label", off ? "Turn sound on" : "Turn sound off");
   if (off) fadeMusic(0, 200); else if (S && S.state !== "over") playMusic(0.4); }
+$("pauseBtn").onclick = e => { e.stopPropagation(); pause(); };
+$("pauseBtn").addEventListener("pointerdown", e => e.stopPropagation());
+$("resumeBtn").onclick = e => { e.stopPropagation(); resume(); };
+$("endBtn").onclick = e => { e.stopPropagation(); if (!S || S.state !== "paused") return; $("pauseOv").classList.add("hidden"); over("Game ended.", true); };
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+addEventListener("blur", () => { if (live() && S.state === "play") pause(); });
 $("sndBtn").onclick = e => { e.stopPropagation(); setSound(!muted); };
 $("sndBtn").addEventListener("pointerdown", e => e.stopPropagation());
 try { setSound(localStorage.getItem("gft_gold_muted") === "1"); } catch { setSound(false); }
