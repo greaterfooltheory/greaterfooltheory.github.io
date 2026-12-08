@@ -578,6 +578,7 @@ $("resumeBtn").addEventListener("click", () => togglePause(false));
 $("pauseHelp").addEventListener("click", () => { togglePause(false); openTut(0); });
 $("pauseLook").addEventListener("click", () => { togglePause(false); started = false; document.body.classList.remove("ingame"); $("creator").classList.remove("hidden"); buildCreator(); });
 $("pauseBtn").addEventListener("click", () => togglePause(true));
+$("menuBtn").addEventListener("click", () => { $("pauseLook").click(); });
 function togglePanel(id) {
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("open", p.id === "p_" + id && !p.classList.contains("open")));
   if (id === "quests") { save.questsSeen = 1; persist(); $("questTip").classList.add("hidden"); }
@@ -941,7 +942,7 @@ const randLook = (r = Math.random) => { const l = {}; for (const k in LOOK_DEFAU
 $("randBtn").addEventListener("click", () => { save.look = randLook(); buildCreator(); });
 function enter() {
   ac(); startMusic(); $("creator").classList.add("hidden"); document.body.classList.add("ingame");
-  me = newChar(save.name, save.look, false); me.name = save.name; started = true; updateHud();
+  if (me) { me.look = save.look; me.name = save.name; } else { me = newChar(save.name, save.look, false); me.name = save.name; } started = true; updateHud();
   if (!save.questsSeen) { const tip = $("questTip"); tip.classList.remove("hidden"); const place = () => { const b = document.querySelector("[data-panel=quests]").getBoundingClientRect(); tip.style.right = "auto"; tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, b.left + b.width / 2 - 18)) + "px"; tip.style.top = (b.bottom + 10) + "px"; }; place(); addEventListener("resize", place); }
   setTimeout(() => announce("Welcome back", "#f2c14e", 200, "Walk right to the mine shaft. Gold starts around 25m down"), 400);
 }
