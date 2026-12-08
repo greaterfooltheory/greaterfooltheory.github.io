@@ -20,7 +20,7 @@ Tn.setCaption(() => {
 });
 function staged(lines, gap = 34, y0 = 70, dark = .62) { overlay = t => { g.fillStyle = `rgba(4,4,10,${Math.max(dark, 1 - t / 50)})`; g.fillRect(0, 0, VW, VH);
   let y = y0; lines.forEach(([s, col, sz], i) => { const k = Math.min(1, Math.max(0, (t - i * gap) / 10)); if (k) { g.globalAlpha = k; Tn.text(s, VW / 2, y - (1 - k) * 6, col, sz, "center"); g.globalAlpha = 1; } y += sz * 7 + (sz >= 3 ? 16 : 12); }); }; }
-function makeMe(look) { const m = Tn.newChar("you", look, false); m.name = "barnabas"; Tn.save.name = "barnabas"; return m; }
+function makeMe(look) { const m = Tn.newChar("you", look, false); m.name = "Cupsey"; Tn.save.name = "Cupsey"; return m; }
 const r = Tn.mulberry(99);
 function addNpcs(n) { Tn.npcs.length = 0; for (let i = 0; i < n; i++) Tn.npcs.push(Tn.makeNpc(i, r)); }
 function setMe(m) { Object.defineProperty(Tn, "_me", { value: m, writable: true, configurable: true }); }
@@ -152,7 +152,7 @@ window.__townScene = {
   bankTick() { if (++window.__bankT === 30) Tn.bank(); },
   board() {
     clearKeys();
-    const names = [["barnabas", 1840], ["GoldGoblin", 1622], ["DeepDave", 1410], ["SolSam", 1288], ["PickaxePam", 1103], ["MoleMarty", 990], ["TorchTina", 874], ["IronIvy", 760], ["Shovelor", 702], ["RugDodger", 655]];
+    const names = [["Cupsey", 1840], ["Cented", 1622], ["Ansem", 1410], ["Chairman", 1288], ["Dior", 1103], ["Doc", 990], ["Cap", 874], ["Alon", 760], ["Elon", 702], ["Trump", 655]];
     overlay = t => {
       g.fillStyle = "rgba(6,6,14,.86)"; g.fillRect(0, 0, VW, VH);
       Tn.text("ROUND 1 TOP 10", VW / 2, 22, "#f2c14e", 3, "center");

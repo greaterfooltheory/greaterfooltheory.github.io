@@ -260,7 +260,7 @@ if (save.day !== dayKey()) { save.day = dayKey(); save.today = 0; save.quests = 
 if (!save.quests) save.quests = newQuests();
 
 let me = null; const npcs = []; const bags = []; const parts = []; const floats = []; const gas = [];
-const NPC_NAMES = ["Shovelor", "DeepDave", "PickaxePam", "Jeetbuster", "GoldGoblin", "MoleMarty", "RugDodger", "TorchTina", "DigDug420", "SolSam", "IronIvy", "BagChaser"];
+const NPC_NAMES = PROMO ? ["Cented", "Ansem", "Chairman", "Dior", "Alon", "Doc", "Cap", "Elon", "Trump", "Cented", "Ansem", "Dior"] : ["Shovelor", "DeepDave", "PickaxePam", "Jeetbuster", "GoldGoblin", "MoleMarty", "RugDodger", "TorchTina", "DigDug420", "SolSam", "IronIvy", "BagChaser"];
 
 // ---------- sound ----------
 let AC = null, muted = false; try { muted = localStorage.getItem("trenchtown_muted") === "1"; } catch {}
@@ -967,7 +967,7 @@ $("muteBtn").addEventListener("click", () => setMute(!muted)); setMute(muted);
 
 // ---------- boot ----------
 buildTextures(); genWorld(); resize();
-if (PROMO) { document.body.classList.add("promo"); keysShown = false; save.name = "barnabas"; save.seen = { coal: 1, iron: 1, gold: 1, sol: 1, relic: 1, rush: 1 }; save.tipOre = 1; save.tutDone = 1; }
+if (PROMO) { document.body.classList.add("promo"); keysShown = false; save.name = "Cupsey"; save.seen = { coal: 1, iron: 1, gold: 1, sol: 1, relic: 1, rush: 1 }; save.tipOre = 1; save.tutDone = 1; }
 const r0 = mulberry(CFG.SEED + 77); for (let i = 0; i < (PROMO ? 0 : 8); i++) npcs.push(makeNpc(i, r0));
 if (!PROMO) { setInterval(() => refreshHoldings(false), 5 * 60 * 1000); if (save.token) refreshHoldings(false);
   loadChat(); setInterval(loadChat, 3000); loadRound(); loadBoard(); loadPayouts(); setInterval(() => { loadRound(); loadBoard(); }, 15000); setInterval(loadPayouts, 60000); setInterval(() => { const l = roundLeft(); if (l === 0) setTimeout(() => { loadRound(); loadBoard(); }, 2500); }, 1000); }
