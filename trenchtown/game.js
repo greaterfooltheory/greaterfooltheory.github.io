@@ -241,11 +241,11 @@ save = Object.assign(defaultSave(), save); save.look = fixLook(save.look);
 const persist = () => { if (PROMO) return; try { localStorage.setItem("trenchtown_save", JSON.stringify(save)); } catch {} };
 const PACK = [0, 30, 50, 80, 120], PICK = [0, 1, 1.45, 2, 2.7], LAMP = [0, 4.5, 6, 7.5, 9];
 const SHOP = [
-  { id: "pick", name: "Better pickaxe", desc: "Mine faster", cost: lv => [0, 150, 600, 2000][lv], max: 4 },
-  { id: "pack", name: "Bigger backpack", desc: "Carry more ore", cost: lv => [0, 120, 500, 1600][lv], max: 4 },
-  { id: "lamp", name: "Brighter lamp", desc: "See further in the dark", cost: lv => [0, 80, 300, 900][lv], max: 4 },
-  { id: "ladders", name: "20 ladders", desc: "Climb back out", cost: () => 20, stack: 20 },
-  { id: "torches", name: "10 torches", desc: "Light up the trenches for everyone", cost: () => 25, stack: 10 },
+  { id: "pick", icon: "sharpen", name: "Sharpen your pickaxe", desc: "Each level digs faster", cost: lv => [0, 150, 600, 2000][lv], max: 4 },
+  { id: "pack", icon: "pack", name: "Bigger backpack", desc: "Carry more ore per trip", cost: lv => [0, 120, 500, 1600][lv], max: 4 },
+  { id: "lamp", icon: "lamp", name: "Brighter lamp", desc: "See further in the dark", cost: lv => [0, 80, 300, 900][lv], max: 4 },
+  { id: "ladders", icon: "ladder", name: "20 ladders", desc: "Climb back out of deep holes", cost: () => 20, stack: 20 },
+  { id: "torches", icon: "torch", name: "10 torches", desc: "Light up the tunnels for everyone", cost: () => 25, stack: 10 },
 ];
 function newQuests() {
   const pool = [
@@ -406,9 +406,11 @@ function questProg(id, n, setTo) {
   persist(); updateHud();
 }
 let banking = false;
+async function rejoin() { if (!save.name || !save.wallet) return false; try { const r = await rpc("town_join", { p_handle: save.name, p_wallet: save.wallet }); if (r && r.token) { save.token = r.token; persist(); return true; } } catch {} return false; }
 async function sendBank(amount, count, depth) {
   if (PROMO || !save.token) return { round: "local", total: roundTotal + amount };
-  const res = await rpc("town_bank", { p_token: save.token, p_amount: amount, p_count: count, p_depth: depth });
+  let res = await rpc("town_bank", { p_token: save.token, p_amount: amount, p_count: count, p_depth: depth });
+  if (res && res.err === "no_player" && await rejoin()) res = await rpc("town_bank", { p_token: save.token, p_amount: amount, p_count: count, p_depth: depth });
   if (res && res.total != null) { roundTotal = res.total; if (roundInfo && res.round !== roundInfo.round) loadRound(); }
   return res;
 }
@@ -442,7 +444,7 @@ async function loadChat() {
 $("chatForm").addEventListener("submit", async e => {
   e.preventDefault(); const inp = $("chatIn"), msg = inp.value.trim().slice(0, 120); if (!msg || chatBusy) return;
   if (!save.token) { $("chatNote").textContent = "Sign in with your X handle and wallet to chat."; return; }
-  chatBusy = true; let res; try { res = await rpc("town_say", { p_token: save.token, p_msg: msg }); } catch { res = { err: "net" }; } chatBusy = false;
+  chatBusy = true; let res; try { res = await rpc("town_say", { p_token: save.token, p_msg: msg }); if (res && res.err === "no_player" && await rejoin()) res = await rpc("town_say", { p_token: save.token, p_msg: msg }); } catch { res = { err: "net" }; } chatBusy = false;
   if (res && res.err) { $("chatNote").textContent = { slow: "Slow down a bit.", bad: "That message can't be sent.", no_player: "Reload and sign back in to chat.", net: "Couldn't send. Check your connection." }[res.err] || "Couldn't send."; return; }
   $("chatNote").textContent = ""; inp.value = ""; if (me) me.emote = { s: msg.slice(0, 26).toUpperCase(), life: 300 }; loadChat();
 });
@@ -587,9 +589,27 @@ function togglePanel(id) {
 }
 document.querySelectorAll("[data-panel]").forEach(b => b.addEventListener("click", () => togglePanel(b.dataset.panel)));
 document.querySelectorAll(".panel .x").forEach(b => b.addEventListener("click", () => togglePanel(null)));
+const iconCache = {};
+function itemIcon(kind) {
+  if (iconCache[kind]) return iconCache[kind];
+  const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d"); const P = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  const pick = (head, head2) => { x.save(); x.translate(8, 8); x.rotate(-.75); P("#8a5a2b", -1, -2, 2, 10); P(head, -6, -4, 12, 2); P(head2, -6, -3, 12, 1); P(head, 5, -3, 2, 2); P(head, -7, -3, 2, 2); x.restore(); };
+  if (kind === "sharpen") { pick("#c0c4cc", "#8a8e98"); P("#fff6c0", 12, 2, 1, 3); P("#fff6c0", 11, 3, 3, 1); P("#fff6c0", 2, 11, 1, 1); }
+  else if (kind === "pack") { P("#6a4224", 4, 4, 8, 10); P("#8a5a2b", 5, 5, 6, 8); P("#6a4224", 6, 2, 4, 2); P("#f2c14e", 6, 8, 4, 3); P("#2b1d12", 4, 7, 8, 1); }
+  else if (kind === "lamp") { P("#f2c14e", 3, 6, 10, 4); P("#f2c14e", 4, 4, 8, 2); P("#c9952e", 3, 9, 10, 1); P("#fff6c0", 11, 5, 3, 3); P("rgba(255,246,192,.5)", 13, 4, 3, 5); }
+  else if (kind === "ladder") x.drawImage(TEX[LADDER], 0, 0);
+  else if (kind === "torch") x.drawImage(TEX[TORCH], 0, 0);
+  else if (kind.startsWith("tool")) { const [a, b] = TOOLCOL[+kind.slice(4)]; pick(a, b); if (kind === "tool3") { P("#fff", 4, 5, 1, 1); P("#fff", 11, 9, 1, 1); } if (kind === "tool4") P("#14f195", 6, 6, 3, 1); }
+  return iconCache[kind] = c.toDataURL();
+}
 function renderShop() {
   $("shopList").innerHTML = SHOP.map(it => { const lv = save[it.id]; const maxed = it.max && lv >= it.max; const cost = maxed ? 0 : it.cost(lv);
-    return `<li><div><b>${it.name}</b>${it.max ? ` <span class="lv">Lv ${lv}</span>` : ` <span class="lv">You have ${lv}</span>`}<br><small>${it.desc}</small></div><button data-buy="${it.id}" ${maxed || save.lifetime < cost ? "disabled" : ""}>${maxed ? "Max" : cost + " gold"}</button></li>`; }).join("");
+    return `<li><div class="ore"><img src="${itemIcon(it.icon)}" alt=""><div><b>${it.name}</b>${it.max ? ` <span class="lv">Lv ${lv}/${it.max}</span>` : ` <span class="lv">You have ${lv}</span>`}<br><small>${it.desc}</small></div></div><button data-buy="${it.id}" ${maxed || save.lifetime < cost ? "disabled" : ""}>${maxed ? "Max" : cost + " gold"}</button></li>`; }).join("");
+  const pct = save.holdPct || 0;
+  $("holderPicks").innerHTML = [1, 2, 3].map(i => { const need = PERKS["tool:" + i].pct, have = pct >= need, on = save.look.tool === i;
+    return `<li><div class="ore"><img src="${itemIcon("tool" + i)}" alt=""><div><b>${LOOK.tool[i]}</b> <span class="lv">digs ${Math.round((TOOL_SPEED[i] - 1) * 100)}% faster</span><br><small>Hold ${need}% of the supply to unlock</small></div></div><button data-equip="${i}" ${have && !on ? "" : "disabled"}>${on ? "Using" : have ? "Use" : "Locked"}</button></li>`; }).join("");
+  $("holderPicks").querySelectorAll("[data-equip]").forEach(b => b.onclick = () => { save.look.tool = +b.dataset.equip; if (me) me.look = save.look; persist(); renderShop(); });
+  $("holdNow").textContent = CFG.CA ? `You hold ${pct.toFixed(2)}% of the supply.` : "Unlocks once the coin is live.";
   $("shopGold").textContent = save.lifetime.toLocaleString("en-GB");
   $("shopList").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const it = SHOP.find(s => s.id === b.dataset.buy), lv = save[it.id], cost = it.cost(lv); if (save.lifetime < cost) return;
     save.lifetime -= cost; if (it.stack) save[it.id] += it.stack; else save[it.id]++; SFX.bank(); persist(); renderShop(); updateHud(); });
@@ -601,21 +621,13 @@ function renderQuests() {
 function renderGuide() {
   $("guideList").innerHTML = ORE_INFO.map(o => `<li><div class="ore"><img src="${oreIcon(o.tile)}" alt=""><div><b style="color:${o.col}">${ORE_NAME[o.k]}</b><br><small>${o.where}</small></div></div><b class="worth">${o.val}<small> gold</small></b></li>`).join("");
 }
-const TUT_OLD = [
-  { t: "Welcome to Trenchtown", b: "A mining town for the trenches. Dig for ore, bring it back to town, and the richest diggers each day get airdropped.", img: "town" },
-  { t: "Dig down", b: () => isTouch ? "Use the arrows to walk right to the mine shaft and climb down the ladder. Tap and hold on a block to dig it." : "Walk right with A and D to the mine shaft, then hold S to climb down. Hold your mouse on a block to dig it. Right click drops a ladder so you can climb back up.", img: "dig" },
-  { t: "Every ore is worth gold", b: "The deeper you dig, the better the ore. Look for sparkles in the dark, or Scan to see what's near you.", img: "ores" },
-  { t: "Carry it back and bank it", b: "Ore goes in your backpack, and it only counts once you bank it at the Vault in town. Climb out (R) takes you back up fast.", img: "bank" },
-  { t: "Watch out", b: "Rug traps hide in the stone, so look for faint red specks. Gas pockets knock you out. Either way you drop your bag, and anyone can grab it, so bank often.", img: "danger" },
-  { t: "Gold Rush every 15 minutes", b: "A huge glowing vein appears somewhere underground. An arrow points the way. First ones there take the most.", img: "rush" },
-  { t: "Top 10 get paid", b: () => `Half of all creator fees go to the top 10 each round, from 25% for 1st down to 4% for 10th. Launch day has quick rounds: 10, 15, 20, then every 30 minutes until 8pm GMT. After that it's one bigger payout every day at 6pm GMT. Hold $${CFG.MIN_HOLD_USD} of the coin when the round ends to get paid.`, img: "board" },
-];
 const TUT = [
   { t: "Welcome to Trenchtown", b: "It's a mining town for the trenches. You dig up ore, carry it back to town, and the best diggers get paid in SOL.", img: "town" },
   { t: "How to dig", b: () => isTouch ? "Walk right to the mine shaft and climb down the ladder. Then tap and hold on the side you want to dig. You dig the block right next to you." : "Walk right (D) to the mine shaft and hold S to climb down. Then hold your mouse on the side you want to dig. You dig the block right next to you. Right click places a ladder so you can climb back up.", img: "dig" },
   { t: "Ore is worth gold", b: "Deeper ore is worth more. Ore sparkles in the dark. Press Scan to see what's around you.", img: "ores" },
   { t: "Bank it to make it count", b: "Your ore sits in your backpack until you bank it at the Vault in town. Only banked gold goes on the leaderboard. Press Climb out (R) to get back to town fast.", img: "bank" },
   { t: "Watch out for traps", b: "Rug traps hide in the stone, so look for faint red specks. Gas pockets knock you out. Either one makes you drop your bag, and anyone can pick it up. Bank often.", img: "danger" },
+  { t: "Big holders dig faster", b: "Everyone starts with a wooden pickaxe. Hold 1% of the supply for an iron pickaxe (15% faster), 2% for gold (30% faster) or 3% for diamond (50% faster). You can also sharpen your pickaxe in the shop with gold.", img: "picks" },
   { t: "Gold Rush every 15 minutes", b: "A big glowing vein of gold appears somewhere underground. An arrow on screen points to it. Get there first.", img: "rush" },
   { t: "How you get paid", b: () => `50% of creator fees go to the top 10 diggers on the leaderboard. On launch day the first payout is 5 minutes after launch. After that we pay every 10 minutes for 2 hours, then every 30 minutes. From tomorrow there's one big payout every day at 6pm GMT, so the pot is bigger. It's free to play. You need to hold $${CFG.MIN_HOLD_USD} of the coin to get paid.`, img: "board" },
 ];
@@ -625,6 +637,7 @@ function renderTut() {
   const s = TUT[tutStep], body = typeof s.b === "function" ? s.b() : s.b;
   let art = "";
   if (s.img === "ores") art = `<ul class="oregrid">${ORE_INFO.slice(0, 5).map(o => `<li><img src="${oreIcon(o.tile)}" alt=""><b style="color:${o.col}">${ORE_NAME[o.k]}</b><span>${o.val} gold</span></li>`).join("")}</ul>`;
+  else if (s.img === "picks") art = `<ul class="oregrid four">${[0, 1, 2, 3].map(i => `<li><img src="${itemIcon("tool" + i)}" alt=""><b>${LOOK.tool[i].replace(" pick", "")}</b><span>${i ? "hold " + PERKS["tool:" + i].pct + "%" : "everyone"}</span></li>`).join("")}</ul>`;
   else if (s.img === "danger") art = `<ul class="oregrid two"><li><img src="${oreIcon(14)}" alt=""><b style="color:#ff5a6e">Rug trap</b><span>Drops your bag</span></li><li><img src="${oreIcon(15)}" alt=""><b style="color:#6ec850">Gas pocket</b><span>Knocks you out</span></li></ul>`;
   else art = `<div class="tutpic tp-${s.img}"></div>`;
   $("tutBody").innerHTML = `<small>${tutStep + 1} of ${TUT.length}</small><h2>${s.t}</h2>${art}<p>${body}</p>`;

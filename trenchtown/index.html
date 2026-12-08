@@ -167,6 +167,7 @@ body.touch #feed{bottom:176px}
 .tutskip{position:absolute;right:12px;top:12px;background:none;border:0;color:var(--dim);font-size:15px;text-decoration:underline}
 .oregrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .oregrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.oregrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .oregrid li{background:var(--ink2);border:2px solid var(--line);padding:8px 4px;text-align:center;font-size:14px}
 .oregrid img{width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto 4px}
 .oregrid b{display:block;font-size:14px}
@@ -315,10 +316,11 @@ body.ingame .demo{display:block;animation:fadeAway 1s 12s forwards}
 <section class="panel px" id="p_quests" aria-label="Quests"><button class="x" aria-label="Close">✕</button>
   <h2>Daily quests</h2><p id="raffleNote"></p><ul id="questList"></ul></section>
 <section class="panel px" id="p_shop" aria-label="Shop"><button class="x" aria-label="Close">✕</button>
-  <h2>The shop</h2><p>You have <b id="shopGold">0</b> gold to spend. Spending never lowers today's score.</p><ul id="shopList"></ul></section>
+  <h2>The shop</h2><p>You have <b id="shopGold">0</b> gold to spend. Spending never lowers your leaderboard score.</p><ul id="shopList"></ul>
+  <h3 class="paidh">Holder pickaxes</h3><p id="holdNow" style="margin:2px 0 6px"></p><ul id="holderPicks"></ul></section>
 <section class="panel px notes" id="p_notice" aria-label="Update notes"><button class="x" aria-label="Close">✕</button>
   <h2>Update · 9 December</h2><p>Trenchtown opens its gates.</p>
-  <h3>New</h3><ul><li>The town: Vault, shop, quest board</li><li>Coal, iron, gold, SOL crystals and relics, richer the deeper you go</li><li>Ore sparkles in the dark, and Scan (Q) shows what's near you</li><li>Gold Rush every 15 minutes. First there wins</li><li>Rug traps and gas pockets. Drop your bag and anyone can take it</li></ul>
+  <h3>New</h3><ul><li>The town: Vault, shop, quest board</li><li>Coal, iron, gold, SOL crystals and relics, richer the deeper you go</li><li>Ore sparkles in the dark, and Scan (Q) shows what's near you</li><li>Gold Rush every 15 minutes. First there wins</li><li>Rug traps and gas pockets. Drop your bag and anyone can take it</li><li>Holder pickaxes: hold 1% for iron, 2% for gold, 3% for diamond. Each one digs faster</li></ul>
   <h3>Payouts</h3><ul><li>50% of creator fees go to the top 10 diggers</li><li>Launch day: first payout 5 minutes after launch, then every 10 minutes for 2 hours, then every 30 minutes</li><li>From tomorrow: one big payout every day at 6pm GMT</li><li>Every payout is posted with its Solscan link</li></ul>
   <h3>Next</h3><ul><li>New land opens in the east every day</li><li>See other trenchers live, with chat</li></ul>
   <p style="margin-top:12px">Tell us what to add next in the replies on X. The best ideas go in tomorrow's update.</p></section>
