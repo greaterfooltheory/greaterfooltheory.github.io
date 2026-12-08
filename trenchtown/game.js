@@ -326,11 +326,30 @@ function moveChar(c, inp) {
 }
 
 // ---------- mining ----------
-const reachOK = (c, tx, ty) => { const cx = c.x + c.w / 2, cy = c.y + c.h / 2; return Math.hypot(tx * T + T / 2 - cx, ty * T + T / 2 - cy) <= 4.6 * T; };
+// you can only dig what's touching you: the column either side of your body, or the block above your head / under your feet
+const reachOK = (c, tx, ty) => { const x0 = Math.floor(c.x / T), x1 = Math.floor((c.x + c.w - 1) / T), y0 = Math.floor(c.y / T), y1 = Math.floor((c.y + c.h - 1) / T);
+  if (ty >= y0 && ty <= y1) return tx === x0 - 1 || tx === x1 + 1;
+  if (ty === y0 - 1 || ty === y1 + 1) return tx >= x0 - 1 && tx <= x1 + 1;
+  return false; };
+const placeReach = (c, tx, ty) => { const cx = c.x + c.w / 2, cy = c.y + c.h / 2; return Math.hypot(tx * T + T / 2 - cx, ty * T + T / 2 - cy) <= 3 * T; };
+// a block has to have an open side to be dug (no mining through walls)
+const exposed = (tx, ty) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !solidAt(tx + dx, ty + dy));
+// turn a click or tap anywhere into the block next to you in that direction
+function aimTile(c, px, py) {
+  const x0 = Math.floor(c.x / T), x1 = Math.floor((c.x + c.w - 1) / T), y0 = Math.floor(c.y / T), y1 = Math.floor((c.y + c.h - 1) / T);
+  const ccx = c.x + c.w / 2, ccy = c.y + c.h / 2, dx = px - ccx, dy = py - ccy, ang = Math.atan2(dy, dx);
+  const hx = Math.abs(Math.cos(ang)) > .38 ? Math.sign(dx) : 0, vy = Math.abs(Math.sin(ang)) > .38 ? Math.sign(dy) : 0;
+  const col = hx > 0 ? x1 + 1 : hx < 0 ? x0 - 1 : Math.floor(ccx / T);
+  if (vy < 0) return [col, y0 - 1];
+  if (vy > 0) return [col, y1 + 1];
+  // straight sideways: dig the row the pointer is on, head first if both are solid
+  const row = Math.max(y0, Math.min(y1, Math.floor(py / T)));
+  return [col, solidAt(col, row) ? row : solidAt(col, y0) ? y0 : y1];
+}
 function inTown(tx, ty) { return tx < TOWN_END && ty <= GROUND + 3; }
 function canMine(tx, ty) { const t = at(tx, ty); return t !== A && TI[t] && !TI[t].fixed && !inTown(tx, ty); }
 function mineStep(c, tx, ty, dt) {
-  if (!canMine(tx, ty) || !reachOK(c, tx, ty)) { c.mineT = 0; c.mineTile = null; return; }
+  if (!canMine(tx, ty) || !reachOK(c, tx, ty) || (c === me && !exposed(tx, ty))) { c.mineT = 0; c.mineTile = null; return; }
   const t = at(tx, ty), info = TI[t];
   if (info.ore && c.carryCount >= packCap(c)) { if (c === me && (!c.fullWarned || c.fullWarned < now - 120)) { c.fullWarned = now; floatText(c.x, c.y - 10, "BACKPACK FULL", "#e0485c"); SFX.no(); if (!me.toldFull) { me.toldFull = 1; announce("Backpack full", "#e0485c", 150, "Head back up and bank it at the Vault"); } } return; }
   const key = tx + "," + ty; if (c.mineTile !== key) { c.mineTile = key; c.mineT = 0; }
@@ -402,13 +421,34 @@ async function bank() {
   pushFeed(`You banked ${v} gold. Your ${res.round} total: ${roundTotal}`, "#f2c14e");
   me.carried = 0; me.carryCount = 0; me.ores = {}; questProg("bank", v); persist(); updateHud(); loadBoard();
 }
-async function loadRound() { if (PROMO) return; try { const r = await getv("town_round_public", "select=*"); if (r && r[0]) { const prev = roundInfo && roundInfo.round; roundInfo = r[0]; if (prev && prev !== roundInfo.round) { roundTotal = 0; save.today = 0; persist(); announce(`${roundInfo.round} has started`, "#14f195", 240, "The board has reset. Everyone starts from zero"); loadPayouts(); } } } catch {} }
+// ---------- chat ----------
+let chatLast = 0, chatSeen = new Set(), chatBusy = false;
+async function loadChat() {
+  if (PROMO) return;
+  try { const r = await getv("town_chat_public", "select=id,handle,msg,at&order=id.desc&limit=40"); if (!Array.isArray(r)) return;
+    const list = $("chatList"), atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 10;
+    for (const m of r.reverse()) { if (chatSeen.has(m.id)) continue; chatSeen.add(m.id);
+      const li = document.createElement("li"); li.innerHTML = `<b>${esc(m.handle)}</b> ${esc(m.msg)}`; if (save.name && m.handle.toLowerCase() === save.name.toLowerCase()) li.className = "me"; list.append(li);
+      if (chatLast && m.id > chatLast && !$("chat").classList.contains("open") && isTouch) $("chatToggle").classList.add("new"); chatLast = Math.max(chatLast, m.id); }
+    while (list.children.length > 60) list.firstChild.remove();
+    if (atBottom) list.scrollTop = list.scrollHeight; } catch {}
+}
+$("chatForm").addEventListener("submit", async e => {
+  e.preventDefault(); const inp = $("chatIn"), msg = inp.value.trim().slice(0, 120); if (!msg || chatBusy) return;
+  if (!save.token) { $("chatNote").textContent = "Sign in with your X handle and wallet to chat."; return; }
+  chatBusy = true; let res; try { res = await rpc("town_say", { p_token: save.token, p_msg: msg }); } catch { res = { err: "net" }; } chatBusy = false;
+  if (res && res.err) { $("chatNote").textContent = { slow: "Slow down a bit.", bad: "That message can't be sent.", no_player: "Reload and sign back in to chat.", net: "Couldn't send. Check your connection." }[res.err] || "Couldn't send."; return; }
+  $("chatNote").textContent = ""; inp.value = ""; if (me) me.emote = { s: msg.slice(0, 26).toUpperCase(), life: 300 }; loadChat();
+});
+$("chatIn").addEventListener("keydown", e => { if (e.key === "Escape") { e.target.blur(); } e.stopPropagation(); });
+$("chatToggle").addEventListener("click", () => { $("chat").classList.toggle("open"); $("chatToggle").classList.remove("new"); if ($("chat").classList.contains("open")) { $("chatIn").focus(); $("chatList").scrollTop = $("chatList").scrollHeight; } });
+async function loadRound() { if (PROMO) return; try { const r = await getv("town_round_public", "select=*"); if (r && r[0]) { const prev = roundInfo && roundInfo.round; roundInfo = r[0]; if (prev && prev !== roundInfo.round) { roundTotal = 0; save.today = 0; persist(); announce(`${roundInfo.round} has started`, "#14f195", 240, "The leaderboard has reset. Everyone starts from zero"); loadPayouts(); } } } catch {} }
 async function loadBoard() { if (PROMO) return; try { const r = await getv("town_board", "select=handle,total"); if (Array.isArray(r)) { board = r; const mine = save.name && r.find(x => x.handle.toLowerCase() === save.name.toLowerCase()); roundTotal = mine ? mine.total : 0; save.today = roundTotal; if ($("p_board").classList.contains("open")) renderBoard(); updateHud(); } } catch {} }
 async function loadPayouts() { if (PROMO) return; try { const r = await getv("town_payouts_public", "select=round,sig,total_sol,paid_at"); if (Array.isArray(r)) payouts = r; } catch {} }
 function roundLeft() { if (!roundInfo || !roundInfo.ends_at) return null; return Math.max(0, Math.floor((Date.parse(roundInfo.ends_at) - Date.now()) / 1000)); }
 const fmtT = s => s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 function place(c, tx, ty, item) {
-  if (at(tx, ty) !== A || inTown(tx, ty) || !reachOK(c, tx, ty)) return false;
+  if (at(tx, ty) !== A || inTown(tx, ty) || !placeReach(c, tx, ty)) return false;
   const tile = item === "ladder" ? LADDER : item === "torch" ? TORCH : BLOCK;
   if (tile === BLOCK) { // don't place a block inside a character
     const bx = tx * T, by = ty * T; for (const o of [me, ...npcs]) if (o && bx < o.x + o.w && bx + T > o.x && by < o.y + o.h && by + T > o.y) return false; }
@@ -479,11 +519,13 @@ addEventListener("keydown", e => {
   keys[e.code] = true;
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
   if (e.code === "Digit1") setSlot(0); if (e.code === "Digit2") setSlot(1); if (e.code === "Digit3") setSlot(2); if (e.code === "Digit4") setSlot(3);
+  if (e.code === "Enter" || e.code === "KeyT") { e.preventDefault(); $("chat").classList.add("open"); $("chatIn").focus(); return; }
   if (e.code === "KeyQ") scan();
   if (e.code === "KeyE") interact(); if (e.code === "KeyR") startRecall(); if (e.code === "KeyM") setMute(!muted);
-  if (e.code === "Escape") togglePanel(null);
+  if (e.code === "Escape") { if (document.querySelector(".panel.open")) togglePanel(null); else if (!$("tut").classList.contains("hidden")) closeTut(); else if (started) togglePause(); }
 });
 addEventListener("keyup", e => { keys[e.code] = false; });
+function screenToPx(sx, sy) { const r = cv.getBoundingClientRect(); return [(sx - r.left) * VW / r.width + cam.x, (sy - r.top) * VH / r.height + cam.y]; }
 function screenToTile(sx, sy) { const r = cv.getBoundingClientRect(); const px = (sx - r.left) * VW / r.width + cam.x, py = (sy - r.top) * VH / r.height + cam.y; return [Math.floor(px / T), Math.floor(py / T)]; }
 cv.addEventListener("contextmenu", e => e.preventDefault());
 cv.addEventListener("pointerdown", e => { ac(); startMusic(); mouse.down = true; mouse.right = e.button === 2; mouse.x = e.clientX; mouse.y = e.clientY; mouse.inside = true; mouse.touch = e.pointerType === "touch"; cv.setPointerCapture(e.pointerId); if (mouse.right || slot > 0) doPlace(); });
@@ -522,8 +564,17 @@ function startRecall() { if (!me || me.recall > 0 || Math.floor((me.y + me.h) / 
 $("recallBtn").addEventListener("click", () => { ac(); startRecall(); });
 
 // ---------- panels ----------
+function togglePause(force) {
+  const open = force != null ? force : $("pauseMenu").classList.contains("hidden");
+  $("pauseMenu").classList.toggle("hidden", !open); paused = open; if (open) $("resumeBtn").focus();
+}
+$("resumeBtn").addEventListener("click", () => togglePause(false));
+$("pauseHelp").addEventListener("click", () => { togglePause(false); openTut(0); });
+$("pauseLook").addEventListener("click", () => { togglePause(false); started = false; document.body.classList.remove("ingame"); $("creator").classList.remove("hidden"); buildCreator(); });
+$("pauseBtn").addEventListener("click", () => togglePause(true));
 function togglePanel(id) {
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("open", p.id === "p_" + id && !p.classList.contains("open")));
+  if (id === "quests") { save.questsSeen = 1; persist(); $("questTip").classList.add("hidden"); }
   if (id === "guide") renderGuide();
   if (id === "shop") renderShop(); if (id === "quests") renderQuests(); if (id === "board") renderBoard();
 }
@@ -543,7 +594,7 @@ function renderQuests() {
 function renderGuide() {
   $("guideList").innerHTML = ORE_INFO.map(o => `<li><div class="ore"><img src="${oreIcon(o.tile)}" alt=""><div><b style="color:${o.col}">${ORE_NAME[o.k]}</b><br><small>${o.where}</small></div></div><b class="worth">${o.val}<small> gold</small></b></li>`).join("");
 }
-const TUT = [
+const TUT_OLD = [
   { t: "Welcome to Trenchtown", b: "A mining town for the trenches. Dig for ore, bring it back to town, and the richest diggers each day get airdropped.", img: "town" },
   { t: "Dig down", b: () => isTouch ? "Use the arrows to walk right to the mine shaft and climb down the ladder. Tap and hold on a block to dig it." : "Walk right with A and D to the mine shaft, then hold S to climb down. Hold your mouse on a block to dig it. Right click drops a ladder so you can climb back up.", img: "dig" },
   { t: "Every ore is worth gold", b: "The deeper you dig, the better the ore. Look for sparkles in the dark, or Scan to see what's near you.", img: "ores" },
@@ -551,6 +602,15 @@ const TUT = [
   { t: "Watch out", b: "Rug traps hide in the stone, so look for faint red specks. Gas pockets knock you out. Either way you drop your bag, and anyone can grab it, so bank often.", img: "danger" },
   { t: "Gold Rush every 15 minutes", b: "A huge glowing vein appears somewhere underground. An arrow points the way. First ones there take the most.", img: "rush" },
   { t: "Top 10 get paid", b: () => `Half of all creator fees go to the top 10 each round, from 25% for 1st down to 4% for 10th. Launch day has quick rounds: 10, 15, 20, then every 30 minutes until 8pm GMT. After that it's one bigger payout every day at 6pm GMT. Hold $${CFG.MIN_HOLD_USD} of the coin when the round ends to get paid.`, img: "board" },
+];
+const TUT = [
+  { t: "Welcome to Trenchtown", b: "It's a mining town for the trenches. You dig up ore, carry it back to town, and the best diggers get paid in SOL.", img: "town" },
+  { t: "How to dig", b: () => isTouch ? "Walk right to the mine shaft and climb down the ladder. Then tap and hold on the side you want to dig. You dig the block right next to you." : "Walk right (D) to the mine shaft and hold S to climb down. Then hold your mouse on the side you want to dig. You dig the block right next to you. Right click places a ladder so you can climb back up.", img: "dig" },
+  { t: "Ore is worth gold", b: "Deeper ore is worth more. Ore sparkles in the dark. Press Scan to see what's around you.", img: "ores" },
+  { t: "Bank it to make it count", b: "Your ore sits in your backpack until you bank it at the Vault in town. Only banked gold goes on the leaderboard. Press Climb out (R) to get back to town fast.", img: "bank" },
+  { t: "Watch out for traps", b: "Rug traps hide in the stone, so look for faint red specks. Gas pockets knock you out. Either one makes you drop your bag, and anyone can pick it up. Bank often.", img: "danger" },
+  { t: "Gold Rush every 15 minutes", b: "A big glowing vein of gold appears somewhere underground. An arrow on screen points to it. Get there first.", img: "rush" },
+  { t: "How you get paid", b: () => `50% of creator fees go to the top 10 diggers on the leaderboard. On launch day the first payout is 5 minutes after launch. After that we pay every 10 minutes for 2 hours, then every 30 minutes. From tomorrow there's one big payout every day at 6pm GMT, so the pot is bigger. It's free to play. You need to hold $${CFG.MIN_HOLD_USD} of the coin to get paid.`, img: "board" },
 ];
 let tutStep = 0;
 function openTut(i = 0) { tutStep = i; paused = true; $("tut").classList.remove("hidden"); renderTut(); }
@@ -564,7 +624,7 @@ function renderTut() {
   $("tutBack").style.visibility = tutStep ? "visible" : "hidden"; $("tutNext").textContent = tutStep === TUT.length - 1 ? "Start digging" : "Next";
   $("tutDots").innerHTML = TUT.map((_, i) => `<i class="${i === tutStep ? "on" : ""}"></i>`).join("");
 }
-function closeTut() { $("tut").classList.add("hidden"); save.tutDone = 1; persist(); paused = false; }
+function closeTut() { $("tut").classList.add("hidden"); save.tutDone = 1; persist(); paused = false; if (!started) $("nameIn").focus(); }
 $("tutNext").addEventListener("click", () => { if (tutStep < TUT.length - 1) { tutStep++; renderTut(); } else closeTut(); });
 $("tutBack").addEventListener("click", () => { if (tutStep > 0) { tutStep--; renderTut(); } });
 $("tutSkip").addEventListener("click", closeTut);
@@ -572,8 +632,8 @@ $("helpBtn").addEventListener("click", () => openTut(0));
 const SPLIT = [25, 18, 13, 10, 8, 7, 6, 5, 4, 4];
 function renderBoard() {
   const left = roundLeft(), rn = roundInfo ? roundInfo.round : "Round";
-  $("boardTitle").textContent = rn === "Warm-up" ? "Warm-up" : rn.startsWith("Day") ? "Today's top 10" : `${rn} top 10`;
-  $("boardRank").textContent = rn === "Warm-up" ? "The first paid round starts at launch. Practise now." : left != null ? `Ends in ${fmtT(left)}. Top 10 holders get paid.` : "";
+  $("boardTitle").textContent = rn === "Warm-up" ? "Top 10" : rn.startsWith("Day") ? "Today's top 10" : `${rn} top 10`;
+  $("boardRank").textContent = rn === "Warm-up" ? "Payouts start at launch. You can dig and practise now." : left != null ? `Ends in ${fmtT(left)}. Top 10 holders get paid.` : "";
   const rows = board.slice(0, 10);
   $("boardList").innerHTML = rows.length ? rows.map((r, i) => `<li class="${save.name && r.handle.toLowerCase() === save.name.toLowerCase() ? "you" : ""}"><span>${i + 1}. ${esc(r.handle)}</span><span class="share">${SPLIT[i]}% of pot</span><b>${r.total.toLocaleString("en-GB")}</b></li>`).join("") : `<li><span>No gold banked yet this round. Be first.</span></li>`;
   const mine = save.name ? board.findIndex(r => r.handle.toLowerCase() === save.name.toLowerCase()) : -1;
@@ -589,7 +649,7 @@ function updateHud() {
   if (!me) return;
   const chips = ORE_INFO.filter(o => me.ores[o.k]).map(o => `<span title="${ORE_NAME[o.k]}: ${o.val} gold each"><img src="${oreIcon(o.tile)}" alt="">${me.ores[o.k]}</span>`).join("");
   if ($("hOres").innerHTML !== chips) $("hOres").innerHTML = chips || '<em>Empty. Go dig</em>';
-  const left = roundLeft(); $("hRound").textContent = !roundInfo ? "…" : roundInfo.round === "Warm-up" ? "Starts at launch" : left != null ? fmtT(left) : "…"; $("hRoundName").textContent = roundInfo && roundInfo.round !== "Warm-up" ? `${roundInfo.round} ends in` : "Paid rounds";
+  const left = roundLeft(); $("hRound").textContent = !roundInfo ? "…" : roundInfo.round === "Warm-up" ? "At launch" : left != null ? fmtT(left) : "…"; $("hRoundName").textContent = roundInfo && roundInfo.round !== "Warm-up" ? "Next payout in" : "First payout";
   $("hToday").textContent = roundTotal.toLocaleString("en-GB");
   const rs = rush ? -1 : Math.ceil(nextRush / 60); $("hRush").textContent = rush ? "Now!" : `${Math.floor(rs / 60)}:${String(rs % 60).padStart(2, "0")}`; $("rushBox").classList.toggle("live", !!rush);
   $("hCarry").textContent = me.carried; $("hCap").textContent = `${me.carryCount}/${packCap(me)}`;
@@ -706,7 +766,9 @@ function render() {
     if (me) { const r = (1 - scanT / 300) * SCAN_R * T * 1.4; if (r < SCAN_R * T) { g.strokeStyle = `rgba(159,240,255,${.5 * (1 - r / (SCAN_R * T))})`; g.beginPath(); g.arc(me.x + 5 - cam.x, me.y + 12 - cam.y, r, 0, 7); g.stroke(); } } }
   for (const f of floats) text(f.s, f.x - cam.x, f.y - cam.y, f.color, 1, "center");
   // target outline under the cursor
-  if (me && mouse.inside && !PROMO) { const [tx, ty] = screenToTile(mouse.x, mouse.y); if (reachOK(me, tx, ty)) { g.strokeStyle = slot === 0 ? (canMine(tx, ty) ? "rgba(255,255,255,.8)" : "rgba(255,80,80,.6)") : "rgba(20,241,149,.85)"; g.lineWidth = 1; g.strokeRect(tx * T - cam.x + .5, ty * T - cam.y + .5, T - 1, T - 1); } }
+  if (me && mouse.inside && !PROMO && !isTouch) {
+    if (slot === 0) { const [px, py] = screenToPx(mouse.x, mouse.y), [tx, ty] = aimTile(me, px, py); const ok = canMine(tx, ty) && exposed(tx, ty); if (at(tx, ty) !== A) { g.strokeStyle = ok ? "rgba(255,255,255,.85)" : "rgba(255,80,80,.6)"; g.lineWidth = 1; g.strokeRect(tx * T - cam.x + .5, ty * T - cam.y + .5, T - 1, T - 1); } }
+    else { const [tx, ty] = screenToTile(mouse.x, mouse.y); if (placeReach(me, tx, ty) && at(tx, ty) === A) { g.strokeStyle = "rgba(20,241,149,.85)"; g.lineWidth = 1; g.strokeRect(tx * T - cam.x + .5, ty * T - cam.y + .5, T - 1, T - 1); } } }
   g.restore();
   drawOverlayHud();
 }
@@ -740,7 +802,7 @@ function update() {
     moveChar(me, inp);
     // mining with the mouse, a finger, or the keyboard (F digs in front, S+F digs down)
     let target = null;
-    if (mouse.down && mouse.inside && slot === 0 && !mouse.right) target = screenToTile(mouse.x, mouse.y);
+    if (mouse.down && mouse.inside && slot === 0 && !mouse.right) { const [px, py] = screenToPx(mouse.x, mouse.y); target = aimTile(me, px, py); }
     if (keys.KeyF) { const cx = Math.floor((me.x + me.w / 2) / T), fy = Math.floor((me.y + me.h - 1) / T); target = inp.down ? [cx, fy + 1] : inp.up ? [cx, Math.floor(me.y / T) - 1] : (solidAt(cx + me.face, fy - 1) ? [cx + me.face, fy - 1] : [cx + me.face, fy]); }
     if (target) mineStep(me, target[0], target[1], 1 / 60); else { me.mineTile = null; me.mineT = 0; }
     // pick up bags
@@ -860,8 +922,8 @@ $("randBtn").addEventListener("click", () => { save.look = randLook(); buildCrea
 function enter() {
   ac(); startMusic(); $("creator").classList.add("hidden"); document.body.classList.add("ingame");
   me = newChar(save.name, save.look, false); me.name = save.name; started = true; updateHud();
-  if (!save.tutDone) openTut(0);
-  else setTimeout(() => announce("Welcome back", "#f2c14e", 200, "Walk right to the mine shaft. Gold starts around 25m down"), 400);
+  if (!save.questsSeen) { const tip = $("questTip"); tip.classList.remove("hidden"); const place = () => { const b = document.querySelector("[data-panel=quests]").getBoundingClientRect(); tip.style.right = "auto"; tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, b.left + b.width / 2 - 18)) + "px"; tip.style.top = (b.bottom + 10) + "px"; }; place(); addEventListener("resize", place); }
+  setTimeout(() => announce("Welcome back", "#f2c14e", 200, "Walk right to the mine shaft. Gold starts around 25m down"), 400);
 }
 function startMusic() { if (musicOn) return; musicOn = true; }
 function setMute(m) { muted = m; try { localStorage.setItem("trenchtown_muted", m ? "1" : ""); } catch {} $("muteBtn").textContent = m ? "Sound off" : "Sound on"; }
@@ -871,8 +933,9 @@ $("muteBtn").addEventListener("click", () => setMute(!muted)); setMute(muted);
 buildTextures(); genWorld(); resize();
 if (PROMO) { document.body.classList.add("promo"); keysShown = false; save.name = "barnabas"; save.seen = { coal: 1, iron: 1, gold: 1, sol: 1, relic: 1, rush: 1 }; save.tipOre = 1; save.tutDone = 1; }
 const r0 = mulberry(CFG.SEED + 77); for (let i = 0; i < (PROMO ? 0 : 8); i++) npcs.push(makeNpc(i, r0));
-if (!PROMO) { loadRound(); loadBoard(); loadPayouts(); setInterval(() => { loadRound(); loadBoard(); }, 15000); setInterval(loadPayouts, 60000); setInterval(() => { const l = roundLeft(); if (l === 0) setTimeout(() => { loadRound(); loadBoard(); }, 2500); }, 1000); }
+if (!PROMO) { loadChat(); setInterval(loadChat, 3000); loadRound(); loadBoard(); loadPayouts(); setInterval(() => { loadRound(); loadBoard(); }, 15000); setInterval(loadPayouts, 60000); setInterval(() => { const l = roundLeft(); if (l === 0) setTimeout(() => { loadRound(); loadBoard(); }, 2500); }, 1000); }
 buildCreator(); drawPreview();
+if (!PROMO && !save.tutDone) openTut(0);
 cam.x = 0; cam.y = (GROUND - 12) * T;
 requestAnimationFrame(loop);
 

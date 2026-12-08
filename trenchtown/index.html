@@ -186,6 +186,30 @@ body.touch #feed{bottom:176px}
 .share{color:var(--dim);font-size:13px;margin-left:auto;margin-right:10px}
 .paidh{margin:16px 0 4px;font-size:18px}
 #paidList a{color:var(--green);font-size:14px}
+#chat{position:absolute;left:12px;bottom:14px;width:min(340px,40vw);padding:8px;pointer-events:auto;display:flex;flex-direction:column;gap:6px;background:rgba(18,20,31,.82)}
+#chatList{list-style:none;margin:0;padding:0;height:128px;overflow-y:auto;font-size:14px;line-height:1.35}
+#chatList li{padding:1px 0;word-wrap:break-word}
+#chatList li b{color:var(--gold2);font-weight:600}
+#chatList li.me b{color:var(--green)}
+#chatForm{display:flex;gap:6px}
+#chatIn{flex:1;min-width:0;font:inherit;font-size:15px;background:var(--ink);color:var(--cream);border:2px solid var(--line);padding:5px 8px;-webkit-user-select:text;user-select:text}
+#chatIn:focus{outline:none;border-color:var(--gold)}
+#chatForm button{background:var(--gold);color:#2b1d12;border:2px solid var(--ink);font-weight:700;padding:4px 10px}
+#chatNote{color:var(--red);font-size:13px;min-height:0}
+#chatNote:empty{display:none}
+#chatToggle{display:none;position:absolute;left:12px;top:84px;pointer-events:auto}
+#chatToggle.new{border-color:var(--gold2);color:var(--gold2)}
+body.touch #chat{display:none;top:84px;bottom:auto;width:min(360px,80vw)}
+body.touch #chat.open{display:flex}
+body.touch #chatToggle{display:block}
+#feed{bottom:196px!important}
+body.touch #feed{bottom:176px!important}
+.questtip{position:absolute;top:62px;right:250px;background:var(--gold);color:#2b1d12;font-weight:700;padding:6px 10px;border:3px solid var(--ink);pointer-events:none;animation:bob 1s ease-in-out infinite;white-space:nowrap}
+@keyframes bob{50%{transform:translateY(5px)}}
+#pauseMenu{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(6,7,14,.72)}
+.keylist{font-size:16px!important;color:var(--mute)!important}
+.keylist b{color:var(--gold2)}
+.pausebtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .demo{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:6;background:rgba(153,69,255,.9);color:#fff;padding:4px 12px;font-size:14px;pointer-events:none;display:none;white-space:nowrap}
 body.promo #hud,body.promo .panel,body.promo .demo,body.promo .rotate{display:none!important}
 body.ingame .demo{display:block;animation:fadeAway 1s 12s forwards}
@@ -242,6 +266,7 @@ body.ingame .demo{display:block;animation:fadeAway 1s 12s forwards}
     <button class="tb px" data-panel="quests" type="button" aria-label="Quests"><svg viewBox="0 0 16 16"><path d="M3 1h10v14H3z" fill="#a8743f"/><path d="M5 4h6v1H5zM5 7h6v1H5zM5 10h4v1H5z" fill="#fff4dd"/></svg><span>Quests</span></button>
     <button class="tb px" data-panel="notice" type="button" aria-label="Updates"><svg viewBox="0 0 16 16"><path d="M2 5h3l6-3v12l-6-3H2z" fill="#9945ff"/><path d="M12 6h2v4h-2z" fill="#14f195"/></svg><span>Updates</span></button>
     <button class="tb px" id="muteBtn" type="button">Sound on</button>
+    <button class="tb px" id="pauseBtn" type="button" aria-label="Pause (Esc)"><b>II</b></button>
   </div>
   <div class="depth px" aria-label="Depth guide">
     <h4>Depth <b id="hDepth">0m</b></h4>
@@ -264,7 +289,13 @@ body.ingame .demo{display:block;animation:fadeAway 1s 12s forwards}
     <button class="slot px" id="scanBtn" type="button" title="Scan for ore (Q)">SCAN<small>Q</small></button>
   </div>
   <div class="ctrl"><button id="actBtn" type="button">Bank</button><button id="recallBtn" type="button">Climb out (R)</button></div>
-  <div class="keys px"><b>A D</b> move · <b>W / Space</b> jump, climb · <b>hold click</b> dig · <b>right click</b> ladder · <b>Q</b> scan · <b>E</b> use · <b>R</b> climb out</div>
+  <div id="chat" class="px">
+    <ul id="chatList" aria-live="polite"></ul>
+    <form id="chatForm"><input id="chatIn" maxlength="120" placeholder="Press Enter to chat" autocomplete="off"><button type="submit">Send</button></form>
+    <small id="chatNote"></small>
+  </div>
+  <button id="chatToggle" class="tb px" type="button">Chat</button>
+  <div class="questtip hidden" id="questTip">▲ Press here for today's quests</div>
   <div class="pad padL"><button data-pad="left" aria-label="Left">◀</button><button data-pad="right" aria-label="Right">▶</button></div>
   <div class="pad padR"><button data-pad="down" aria-label="Down">▼</button><button data-pad="jump" aria-label="Jump or climb">▲</button></div>
 </div>
@@ -274,7 +305,7 @@ body.ingame .demo{display:block;animation:fadeAway 1s 12s forwards}
   <div class="hold">Carried ore doesn't count until it's banked. Rugs and gas make you drop it.</div></section>
 <section class="panel px" id="p_board" aria-label="Today's top 10"><button class="x" aria-label="Close">✕</button>
   <h2 id="boardTitle">Top 10</h2><p id="boardRank">Most gold banked this round wins.</p><ol id="boardList"></ol>
-  <div class="hold"><b>Half of all creator fees</b> go to the top 10 each round. Launch day: rounds of 10, 15, 20, then 30 minutes until 8pm GMT. From tomorrow: one payout a day at 6pm GMT. Hold <b>$25</b> of the coin when the round ends to get paid.</div>
+  <div class="hold"><b>50% of creator fees</b> go to the top 10 diggers.<br>Launch day: the first payout is 5 minutes after launch, then every 10 minutes for 2 hours, then every 30 minutes.<br>From tomorrow: one big payout every day at 6pm GMT.<br>Hold <b>$25</b> of the coin to get paid.</div>
   <h3 class="paidh">Paid so far</h3><ul id="paidList"></ul></section>
 <section class="panel px" id="p_quests" aria-label="Quests"><button class="x" aria-label="Close">✕</button>
   <h2>Daily quests</h2><p id="raffleNote"></p><ul id="questList"></ul></section>
@@ -283,10 +314,15 @@ body.ingame .demo{display:block;animation:fadeAway 1s 12s forwards}
 <section class="panel px notes" id="p_notice" aria-label="Update notes"><button class="x" aria-label="Close">✕</button>
   <h2>Update · 9 December</h2><p>Trenchtown opens its gates.</p>
   <h3>New</h3><ul><li>The town: Vault, shop, quest board</li><li>Coal, iron, gold, SOL crystals and relics, richer the deeper you go</li><li>Ore sparkles in the dark, and Scan (Q) shows what's near you</li><li>Gold Rush every 15 minutes. First there wins</li><li>Rug traps and gas pockets. Drop your bag and anyone can take it</li></ul>
-  <h3>Payouts</h3><ul><li>Half of all creator fees go to each round's top 10</li><li>Today: rounds of 10, 15, 20, then every 30 minutes until 8pm GMT</li><li>From tomorrow: one bigger payout a day at 6pm GMT</li><li>Every payout is posted with its Solscan link</li></ul>
+  <h3>Payouts</h3><ul><li>50% of creator fees go to the top 10 diggers</li><li>Launch day: first payout 5 minutes after launch, then every 10 minutes for 2 hours, then every 30 minutes</li><li>From tomorrow: one big payout every day at 6pm GMT</li><li>Every payout is posted with its Solscan link</li></ul>
   <h3>Next</h3><ul><li>New land opens in the east every day</li><li>See other trenchers live, with chat</li></ul>
   <p style="margin-top:12px">Tell us what to add next in the replies on X. The best ideas go in tomorrow's update.</p></section>
 
+<div id="pauseMenu" class="hidden"><div class="tutcard px" role="dialog" aria-modal="true" aria-label="Paused">
+  <h2>Paused</h2>
+  <p class="keylist"><b>A D</b> walk · <b>W</b> or <b>Space</b> jump and climb · <b>S</b> climb down · <b>hold mouse</b> dig next to you · <b>right click</b> place a ladder · <b>1–4</b> tools · <b>Q</b> scan · <b>E</b> use buildings · <b>R</b> climb out · <b>Enter</b> chat · <b>Esc</b> pause</p>
+  <div class="pausebtns"><button type="button" class="big" id="resumeBtn">Resume</button><button type="button" class="ghost" id="pauseHelp">How to play</button><button type="button" class="ghost" id="pauseLook">Change my look</button></div>
+</div></div>
 <div id="tut" class="hidden"><div class="tutcard px" role="dialog" aria-modal="true" aria-label="How to play">
   <div id="tutBody"></div>
   <div class="tutnav"><button type="button" class="ghost" id="tutBack">Back</button><span id="tutDots"></span><button type="button" class="big" id="tutNext">Next</button></div>
