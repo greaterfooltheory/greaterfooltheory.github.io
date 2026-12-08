@@ -448,9 +448,9 @@ function npcThink(n, dt) {
   if (b.state === "descend") { inp.down = 1; n.x += ((SHAFT * T + 3) - n.x) * .2; moveChar(n, inp); if (feet >= surf[SHAFT] + 14 || (n.onGround && !onLadder(n))) { b.state = "dig"; b.goal = null; } return; }
   // pick a goal: a gold rush, a dropped bag nearby, or just somewhere promising
   if (!b.goal || b.goalT-- <= 0) {
-    const bag = bags.find(bg => Math.abs(bg.x / T - cx) < 22 && Math.abs(bg.y / T - feet) < 14);
+    const bag = BOTS && bags.find(bg => Math.abs(bg.x / T - cx) < 22 && Math.abs(bg.y / T - feet) < 14);
     if (bag) b.goal = { x: Math.floor(bag.x / T), y: Math.floor(bag.y / T), bag: 1 };
-    else if (rush && Math.random() < .8) b.goal = { x: rush.x, y: rush.y };
+    else if (rush && BOTS && Math.random() < .8) b.goal = { x: rush.x, y: rush.y };
     else b.goal = { x: Math.max(TOWN_END + 4, Math.min(CFG.UNLOCK_X - 3, cx + Math.floor((Math.random() - .3) * 40))), y: Math.max(feet + 2, Math.min(WH - 4, feet + Math.floor(Math.random() * 30) - 6)) };
     b.goalT = 60 * 20;
   }
@@ -459,7 +459,7 @@ function npcThink(n, dt) {
   if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) { b.goal = null; return inp; }
   if (n.climbing && dy >= -2) n.climbing = false;
   // grab ore next to us first
-  for (const [ox, oy] of [[cx + n.face, feet], [cx + n.face, head], [cx, feet + 1], [cx - n.face, feet]]) { const t = at(ox, oy); if (TI[t] && TI[t].ore && t !== A) { mineStep(n, ox, oy, dt); moveChar(n, {}); return inp; } }
+  for (const [ox, oy] of [[cx + n.face, feet], [cx + n.face, head], [cx, feet + 1], [cx - n.face, feet]]) { const t = at(ox, oy); if (TI[t] && TI[t].ore && t !== A && (BOTS || t !== RUSH)) { mineStep(n, ox, oy, dt); moveChar(n, {}); return inp; } }
   if (dy > 1 && Math.abs(dx) < 3) { if (solidAt(cx, feet + 1)) { n.x += ((cx * T + 3) - n.x) * .3; mineStep(n, cx, feet + 1, dt); } moveChar(n, {}); return inp; }
   if (dy < -2 && Math.abs(dx) < 2) { if (solidAt(cx, head - 1)) mineStep(n, cx, head - 1, dt); else if (at(cx, feet) !== LADDER) place(n, cx, feet, "ladder"); else if (at(cx, head) !== LADDER && at(cx, head) === A) place(n, cx, head, "ladder"); inp.up = 1; moveChar(n, inp); return inp; }
   const dir = dx > 0 ? 1 : -1, fx = Math.floor((dir > 0 ? n.x + n.w + 1 : n.x - 2) / T);
@@ -646,7 +646,7 @@ function drawChar(c) {
   g.globalAlpha = c.fade != null ? c.fade : 1;
   sprite(g, L, x, y, { face: c.face, walk: c.walk, swing: c.mineTile ? c.swing : null, full: c.carryCount / (c === me ? packCap(me) : 40) });
   g.globalAlpha = 1;
-  const nm = c === me ? (save.name || "You") : c.name;
+  const nm = c === me ? (save.name || "You") : (c.npc && !BOTS ? c.name + " (NPC)" : c.name);
   if (c !== me && me && !PROMO && Math.abs(c.x - me.x) > 14 * T) return;
   const ty0 = y - hatTop(L) - 9, tw = textW(nm);
   if (c !== me && tagRects.some(r => Math.abs(r[0] - (x + 5)) < (r[1] + tw) / 2 + 2 && Math.abs(r[2] - ty0) < 9)) return;
@@ -756,7 +756,7 @@ function update() {
   }
   // others
   for (const n of npcs) { npcThink(n, 1 / 60);
-    for (const bg of bags) if (!bg.gone && bg.owner !== n.name && Math.abs(bg.x - (n.x + n.w / 2)) < 12 && Math.abs(bg.y - (n.y + n.h - 6)) < 16) { n.carried += bg.value; n.carryCount += bg.count; bg.gone = true; pushFeed(`${n.name} grabbed ${bg.owner === me?.name || bg.owner === save.name ? "YOUR" : bg.owner + "'s"} bag!`, "#e0485c"); }
+    if (BOTS) for (const bg of bags) if (!bg.gone && bg.owner !== n.name && Math.abs(bg.x - (n.x + n.w / 2)) < 12 && Math.abs(bg.y - (n.y + n.h - 6)) < 16) { n.carried += bg.value; n.carryCount += bg.count; bg.gone = true; pushFeed(`${n.name} grabbed ${bg.owner === me?.name || bg.owner === save.name ? "YOUR" : bg.owner + "'s"} bag!`, "#e0485c"); }
     for (const gz of gas) if (Math.hypot(n.x + 5 - gz.x, n.y + 12 - gz.y) < gz.r && Math.random() < .01) { dropBag(n, "passed out in gas"); n.recall = 1; }
   }
   for (let i = bags.length - 1; i >= 0; i--) { const bg = bags[i]; if (bg.gone || --bg.life <= 0) { bags.splice(i, 1); continue; } if (bg.ownerWait > 0) bg.ownerWait--;
@@ -870,7 +870,7 @@ $("muteBtn").addEventListener("click", () => setMute(!muted)); setMute(muted);
 // ---------- boot ----------
 buildTextures(); genWorld(); resize();
 if (PROMO) { document.body.classList.add("promo"); keysShown = false; save.name = "barnabas"; save.seen = { coal: 1, iron: 1, gold: 1, sol: 1, relic: 1, rush: 1 }; save.tipOre = 1; save.tutDone = 1; }
-const r0 = mulberry(CFG.SEED + 77); for (let i = 0; i < (BOTS && !PROMO ? 7 : 0); i++) npcs.push(makeNpc(i, r0));
+const r0 = mulberry(CFG.SEED + 77); for (let i = 0; i < (PROMO ? 0 : 8); i++) npcs.push(makeNpc(i, r0));
 if (!PROMO) { loadRound(); loadBoard(); loadPayouts(); setInterval(() => { loadRound(); loadBoard(); }, 15000); setInterval(loadPayouts, 60000); setInterval(() => { const l = roundLeft(); if (l === 0) setTimeout(() => { loadRound(); loadBoard(); }, 2500); }, 1000); }
 buildCreator(); drawPreview();
 cam.x = 0; cam.y = (GROUND - 12) * T;
