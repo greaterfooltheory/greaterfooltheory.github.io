@@ -127,13 +127,13 @@ window.__townScene = {
     const names = [["barnabas", 1840], ["GoldGoblin", 1622], ["DeepDave", 1410], ["SolSam", 1288], ["PickaxePam", 1103], ["MoleMarty", 990], ["TorchTina", 874], ["IronIvy", 760], ["Shovelor", 702], ["RugDodger", 655]];
     overlay = t => {
       g.fillStyle = "rgba(6,6,14,.86)"; g.fillRect(0, 0, VW, VH);
-      Tn.text("TODAY'S TOP 10", VW / 2, 22, "#f2c14e", 3, "center");
+      Tn.text("ROUND 1 TOP 10", VW / 2, 22, "#f2c14e", 3, "center");
       names.forEach(([nm, v], i) => { const show = Math.min(1, Math.max(0, (t - i * 4) / 8)); if (!show) return; g.globalAlpha = show; const y = 56 + i * 15, x = 150;
         g.fillStyle = i === 0 ? "rgba(242,193,78,.25)" : "rgba(255,255,255,.05)"; g.fillRect(x - 10, y - 3, 200, 13);
         Tn.text(`${i + 1}. ${nm}`, x, y, i < 3 ? "#f2c14e" : "#fbefd6", 1); Tn.text(`${v}`, x + 182, y, "#14f195", 1, "right");
-        Tn.text("AIRDROP", x + 230, y, "#9945ff", 1); g.globalAlpha = 1; });
+        Tn.text(`${[25, 18, 13, 10, 8, 7, 6, 5, 4, 4][i]}%`, x + 236, y, "#9945ff", 1); g.globalAlpha = 1; });
     };
-    caption([["TOP 10 EVERY DAY GET AIRDROPPED", "#14f195", 2], ["BOUGHT WITH FEES. HOLD $25 TO QUALIFY", "#fbefd6", 1]], { y: VH - 44 });
+    caption([["HALF OF CREATOR FEES GO TO THE TOP 10", "#14f195", 2], ["LAUNCH DAY: PAID EVERY ROUND. THEN DAILY AT 6PM GMT", "#fbefd6", 1]], { y: VH - 44 });
   },
   land() {
     overlay = null; clearKeys(); addNpcs(3);
@@ -149,7 +149,7 @@ window.__townScene = {
       const k = Math.min(1, t / 14); g.globalAlpha = k;
       Tn.text("TRENCHTOWN", VW / 2 + 2, 92 + 2, "#6a3d10", 6, "center", false); Tn.text("TRENCHTOWN", VW / 2, 92, "#f2c14e", 6, "center", false);
       Tn.text("DIG THE BEAR MARKET", VW / 2, 150, "#fbefd6", 2, "center");
-      if (t > 20) Tn.text("FREE TO PLAY - HOLD TO EARN - COMING SOON", VW / 2, 182, "#14f195", 1, "center");
+      if (t > 20) Tn.text("FREE TO PLAY - HOLD $25 TO GET PAID", VW / 2, 182, "#14f195", 1, "center"); if (t > 34) Tn.text("GREATERFOOLTHEORY.FUN/TRENCHTOWN", VW / 2, 200, "#ffd75e", 1, "center");
       g.globalAlpha = 1; };
   },
 };
