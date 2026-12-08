@@ -28,7 +28,14 @@ h1{text-align:center;font-size:clamp(36px,5vw,56px)}
 .sub{text-align:center;color:var(--ink2);margin:6px auto 18px;max-width:58ch}
 .grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px;align-items:start}
 .stagewrap{border:3px solid var(--ink);outline:1px solid var(--ink);outline-offset:5px;border-radius:4px;margin:6px;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{display:block;width:100%;height:auto;cursor:none}
+canvas{display:block;width:100%;height:auto}
+html.playing canvas{cursor:none}
+.sndbtn{position:absolute;right:10px;top:62px;z-index:3;width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:rgba(242,228,196,.92);box-shadow:2px 2px 0 var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}
+.sndbtn svg{width:22px;height:22px}
+.sndbtn:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.controls{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 16px;font-size:15px;color:var(--ink2)}
+.controls b{color:var(--ink)}
+kbd{font:600 13px Spectral,serif;border:1.5px solid var(--ink2);border-bottom-width:3px;border-radius:5px;padding:0 6px;background:#fbf3df;color:var(--ink)}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:rgba(242,228,196,.9);padding:20px;cursor:default}
 .overlay h2{font-size:clamp(32px,5vw,48px)}
 .overlay p{margin:8px auto 16px;max-width:34ch;color:var(--ink2)}
@@ -77,6 +84,7 @@ html.playing,html.playing body{overflow:hidden;overscroll-behavior:none;touch-ac
     <div>
       <div class="stagewrap" id="wrap">
         <canvas id="c" width="480" height="680" aria-label="Catch the Gold game"></canvas>
+        <button class="sndbtn" id="sndBtn" type="button" aria-label="Turn sound off" title="Sound (M)"></button>
         <div class="overlay" id="startOv"><div>
           <h2>Fill the bag</h2>
           <p>You have 60 seconds to catch as much gold as you can. Tomatoes cost you time. On a phone, drag anywhere on the screen to move the jester.</p>
@@ -90,9 +98,15 @@ html.playing,html.playing body{overflow:hidden;overscroll-behavior:none;touch-ac
           <button class="btn green" id="shareBtn" type="button">Post on X</button>
         </div></div>
       </div>
-      <p class="note">On a phone, drag anywhere on the screen. On a computer, use your mouse or arrow keys. <button class="btn" id="muteBtn" type="button" style="padding:4px 12px;font-size:14px;margin-left:6px">Sound on</button> <a href="../#games" style="margin-left:6px">Back to the site</a></p>
+      <p class="note">Tap the speaker in the corner of the game, or press <kbd>M</kbd>, to turn the sound off. <a href="../#games" style="margin-left:6px">Back to the site</a></p>
     </div>
     <aside class="side">
+      <h3>Controls</h3>
+      <div class="controls">
+        <b>Laptop</b><span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> arrow keys, <kbd>A</kbd> <kbd>D</kbd>, or move your mouse over the game</span>
+        <b>Phone</b><span>Drag anywhere on the screen, so your finger never covers the jester</span>
+        <b>Sound</b><span>Speaker in the game corner, or <kbd>M</kbd></span>
+      </div>
       <h3>How it works</h3>
       <ul class="how">
         <li><b>60 seconds.</b> Most gold wins.</li>
@@ -529,6 +543,7 @@ function pointerX(e){ const r = cv.getBoundingClientRect(); return (e.clientX - 
 let drag = null, usedTouch = false;
 const live = () => S && (S.state === "play" || S.state === "count");
 cv.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.pointerType === "pen") { hasPointer = true; target = pointerX(e); } });
+cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" || e.pointerType === "pen") { hasPointer = false; target = px; } }); // cursor left the game: the jester stays put
 cv.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" || e.pointerType === "pen") { target = pointerX(e); ac(); } });
 // On a phone you can drag anywhere on the screen, like a trackpad, so your finger never covers the jester
 document.addEventListener("pointerdown", e => {
@@ -548,6 +563,7 @@ addEventListener("keydown", e => {
   if (e.target instanceof HTMLInputElement) return;
   if (e.code === "ArrowLeft" || e.code === "KeyA") { keyDir = -1; e.preventDefault(); }
   if (e.code === "ArrowRight" || e.code === "KeyD") { keyDir = 1; e.preventDefault(); }
+  if (e.code === "KeyM") { setSound(!muted); return; }
   if ((e.code === "Space" || e.code === "Enter") && (!S || S.state === "over") && document.activeElement === document.body) { e.preventDefault(); start(); }
 });
 addEventListener("keyup", e => { if ((e.code === "ArrowLeft" || e.code === "KeyA") && keyDir === -1) keyDir = 0; if ((e.code === "ArrowRight" || e.code === "KeyD") && keyDir === 1) keyDir = 0; });
@@ -556,7 +572,14 @@ $("againBtn").onclick = e => { e.stopPropagation(); start(); };
 $("shareBtn").onclick = e => { e.stopPropagation(); const n = S ? S.score : best;
   const text = `I caught ${fmtN(n)} gold in the jester's bag in 60 seconds.\n\nThink you can fill a bigger bag, fool?\n\n${C.TICKER||"$GFT"}`;
   window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent("https://greaterfooltheory.fun/gold/")}`, "_blank", "noopener"); };
-$("muteBtn").onclick = e => { muted = !muted; e.target.textContent = muted ? "Sound off" : "Sound on"; if (muted) fadeMusic(0, 200); else if (S && S.state !== "over") playMusic(0.4); };
+const ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="#2b1d12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#c9952e"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="#2b1d12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#d9c7a0"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+function setSound(off){ muted = off; try { localStorage.setItem("gft_gold_muted", off ? "1" : ""); } catch {}
+  $("sndBtn").innerHTML = off ? ICON_OFF : ICON_ON; $("sndBtn").setAttribute("aria-label", off ? "Turn sound on" : "Turn sound off");
+  if (off) fadeMusic(0, 200); else if (S && S.state !== "over") playMusic(0.4); }
+$("sndBtn").onclick = e => { e.stopPropagation(); setSound(!muted); };
+$("sndBtn").addEventListener("pointerdown", e => e.stopPropagation());
+try { setSound(localStorage.getItem("gft_gold_muted") === "1"); } catch { setSound(false); }
 document.addEventListener("visibilitychange", () => { last = performance.now(); });
 showMe(); loadLb(); loadStats(); setInterval(() => { loadLb(); loadStats(); }, 30000);
 requestAnimationFrame(loop);
