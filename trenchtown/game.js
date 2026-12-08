@@ -442,13 +442,15 @@ async function loadChat() {
     if (atBottom) list.scrollTop = list.scrollHeight; } catch {}
 }
 $("chatForm").addEventListener("submit", async e => {
-  e.preventDefault(); const inp = $("chatIn"), msg = inp.value.trim().slice(0, 120); if (!msg || chatBusy) return;
+  e.preventDefault(); const inp = $("chatIn"), msg = inp.value.trim().slice(0, 120); if (!msg) { inp.blur(); return; } if (chatBusy) return;
+  inp.blur(); // hand the keyboard straight back to the game
   if (!save.token) { $("chatNote").textContent = "Sign in with your X handle and wallet to chat."; return; }
   chatBusy = true; let res; try { res = await rpc("town_say", { p_token: save.token, p_msg: msg }); if (res && res.err === "no_player" && await rejoin()) res = await rpc("town_say", { p_token: save.token, p_msg: msg }); } catch { res = { err: "net" }; } chatBusy = false;
   if (res && res.err) { $("chatNote").textContent = { slow: "Slow down a bit.", bad: "That message can't be sent.", no_player: "Reload and sign back in to chat.", net: "Couldn't send. Check your connection." }[res.err] || "Couldn't send."; return; }
   $("chatNote").textContent = ""; inp.value = ""; if (me) me.emote = { s: msg.slice(0, 26).toUpperCase(), life: 300 }; loadChat();
 });
-$("chatIn").addEventListener("keydown", e => { if (e.key === "Escape") { e.target.blur(); } e.stopPropagation(); });
+$("chatIn").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.target.blur(); } e.stopPropagation(); });
+$("chatIn").addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 $("chatToggle").addEventListener("click", () => { $("chat").classList.toggle("open"); $("chatToggle").classList.remove("new"); if ($("chat").classList.contains("open")) { $("chatIn").focus(); $("chatList").scrollTop = $("chatList").scrollHeight; } });
 async function loadRound() { if (PROMO) return; try { const r = await getv("town_round_public", "select=*"); if (r && r[0]) { const prev = roundInfo && roundInfo.round; roundInfo = r[0]; if (prev && prev !== roundInfo.round) { roundTotal = 0; save.today = 0; persist(); announce(`${roundInfo.round} has started`, "#14f195", 240, "The leaderboard has reset. Everyone starts from zero"); loadPayouts(); } } } catch {} }
 async function loadBoard() { if (PROMO) return; try { const r = await getv("town_board", "select=handle,total"); if (Array.isArray(r)) { board = r; const mine = save.name && r.find(x => x.handle.toLowerCase() === save.name.toLowerCase()); roundTotal = mine ? mine.total : 0; save.today = roundTotal; if ($("p_board").classList.contains("open")) renderBoard(); updateHud(); } } catch {} }
