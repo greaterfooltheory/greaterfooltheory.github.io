@@ -162,12 +162,17 @@ const LOOK = {
   face: ["Clean", "Beard", "Shades", "Moustache", "Bandana", "Laser eyes"],
   outfit: ["T-shirt", "Overalls", "Hoodie", "Suit", "Jersey"],
   hat: ["Lamp helmet", "Beanie", "Cap", "Top hat", "Cowboy", "Viking", "No hat", "Crown"],
-  tool: ["Iron pick", "Gold pick", "Diamond pick", "SOL pick"],
+  tool: ["Wooden pick", "Iron pick", "Gold pick", "Diamond pick", "SOL pick"],
 };
-const HOLDER_ONLY = { hat: 7, tool: 3 };
+// holder perks. "usd" = must hold that much of the coin, "pct" = must hold that % of the total supply
+const PERKS = { "hat:7": { usd: 25, label: "holders" }, "tool:1": { pct: 1, label: "hold 1%" }, "tool:2": { pct: 2, label: "hold 2%" }, "tool:3": { pct: 3, label: "hold 3%" }, "tool:4": { usd: 25, label: "holders" } };
+const TOOL_SPEED = [1, 1.15, 1.3, 1.5, 1.1];
+const perkFor = (k, i) => PERKS[k + ":" + i];
+const unlocked = (k, i) => { const p = perkFor(k, i); if (!p) return true; if (p.pct) return (save.holdPct || 0) >= p.pct; return (save.holdUsd || 0) >= p.usd; };
+const HOLDER_ONLY = {};
 const LOOK_DEFAULT = { skin: 1, hair: 1, hairCol: 0, face: 0, outfit: 0, shirt: 0, pants: 0, packCol: 0, hat: 0, hatCol: 0, tool: 0 };
 const fixLook = l => { const o = Object.assign({}, LOOK_DEFAULT, l || {}); if (l && l.helmet != null && l.hatCol == null) o.hatCol = l.helmet; for (const k in LOOK_DEFAULT) { const n = LOOK[k].length; o[k] = Math.max(0, Math.min(n - 1, o[k] | 0)); } return o; };
-const TOOLCOL = [["#c0c4cc", "#8a8e98"], ["#f2c14e", "#a8781e"], ["#9ff0ff", "#3fb8d8"], ["#9945ff", "#14f195"]];
+const TOOLCOL = [["#a8743f", "#7a5229"], ["#c0c4cc", "#8a8e98"], ["#f2c14e", "#a8781e"], ["#9ff0ff", "#3fb8d8"], ["#9945ff", "#14f195"]];
 // One sprite for the world, the creator preview and the trailer. Drawn facing right, then mirrored.
 function sprite(ctx, L, x, y, o = {}) {
   const face = o.face || 1, walk = o.walk || 0, swing = o.swing, full = o.full || 0;
@@ -216,7 +221,8 @@ function sprite(ctx, L, x, y, o = {}) {
   ctx.fillStyle = L.outfit === 3 ? "#22222a" : shirt; ctx.fillRect(-1, -1, 3, 3);
   ctx.fillStyle = skin; ctx.fillRect(-1, 2, 3, 4); ctx.fillStyle = "#8a5a2b"; ctx.fillRect(-1, 4, 2, 9);
   ctx.fillStyle = tc; ctx.fillRect(-3, 11, 8, 2); ctx.fillRect(4, 12, 2, 2); ctx.fillStyle = tc2; ctx.fillRect(-3, 12, 8, 1);
-  if (L.tool === 3) { ctx.fillStyle = "#14f195"; ctx.fillRect(1, 11, 4, 1); }
+  if (L.tool === 4) { ctx.fillStyle = "#14f195"; ctx.fillRect(1, 11, 4, 1); }
+  if (L.tool === 3) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 11, 1, 1); ctx.fillRect(4, 12, 1, 1); }
   ctx.restore();
   ctx.restore();
 }
@@ -353,7 +359,7 @@ function mineStep(c, tx, ty, dt) {
   const t = at(tx, ty), info = TI[t];
   if (info.ore && c.carryCount >= packCap(c)) { if (c === me && (!c.fullWarned || c.fullWarned < now - 120)) { c.fullWarned = now; floatText(c.x, c.y - 10, "BACKPACK FULL", "#e0485c"); SFX.no(); if (!me.toldFull) { me.toldFull = 1; announce("Backpack full", "#e0485c", 150, "Head back up and bank it at the Vault"); } } return; }
   const key = tx + "," + ty; if (c.mineTile !== key) { c.mineTile = key; c.mineT = 0; }
-  const speed = c === me ? PICK[save.pick] : (c.pick || 1.2);
+  const speed = c === me ? PICK[save.pick] * (TOOL_SPEED[save.look.tool] || 1) : (c.pick || 1.2);
   c.mineT += dt * speed; c.swing += .35; c.face = tx * T + T / 2 > c.x + c.w / 2 ? 1 : -1;
   if (Math.random() < .25) burst(tx * T + 8, ty * T + 8, 1, TILE_COL[t] || ["#888"], 1);
   if (c === me && Math.floor(c.mineT * 6) !== Math.floor((c.mineT - dt * speed) * 6)) SFX.tick(t);
@@ -784,8 +790,11 @@ function drawOverlayHud() {
   // banner (trailer only)
   if (PROMO && banner && banner.life > 0) { const k = banner.life / banner.max, a = Math.min(1, banner.life / 25, (banner.max - banner.life) / 12 + .01); g.globalAlpha = a;
     const sz = VW >= 560 || PROMO ? 2 : 1; text(banner.text, VW / 2, VH * .26, banner.color, sz, "center"); if (banner.sub) text(banner.sub, VW / 2, VH * .26 + 8 * sz + 4, "#fbefd6", 1, "center"); g.globalAlpha = 1; banner.life--; }
+  // interaction prompt in the world, over the door
+  { const nb = nearBuilding(); if (nb) { const bx = (nb.x + nb.w / 2) * T - cam.x, by = GROUND * T - cam.y - nb.h * T - (nb.board ? 22 : 62) + Math.sin(now * .12) * 2; const label = (isTouch ? "TAP " : "PRESS E ") + "TO " + (nb.id === "vault" ? "BANK" : nb.id === "shop" ? "SHOP" : nb.id === "quests" ? "SEE QUESTS" : "READ NEWS"); const w = textW(label) + 10;
+    g.fillStyle = "#f2c14e"; g.fillRect(Math.round(bx - w / 2), Math.round(by - 3), w, 13); g.fillRect(Math.round(bx - 2), Math.round(by + 10), 4, 3); text(label, bx, by, "#2b1d12", 1, "center", false); } }
   // interaction prompt
-  const b = nearBuilding(); $("actBtn").classList.toggle("show", !!b); if (b) $("actBtn").textContent = (isTouch ? "" : "E: ") + b.act;
+  const b = nearBuilding(); $("actBtn").classList.toggle("show", !!b); if (b) $("actBtn").textContent = (isTouch ? "" : "Press E: ") + b.act;
   $("recallBtn").classList.toggle("show", !!me && Math.floor((me.y + me.h) / T) > GROUND + 1);
   if (promoCaption) promoCaption();
 }
@@ -880,13 +889,15 @@ function buildCreator() {
   $("tabs").querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { creatorTab = +b.dataset.tab; buildCreator(); });
   $("pickers").innerHTML = GROUPS[creatorTab][1].map(([k, label, kind]) => {
     if (kind === "sw") return `<div class="pick"><span>${label}</span><div>${LOOK[k].map((v, i) => `<button type="button" data-k="${k}" data-i="${i}" class="sw ${save.look[k] === i ? "sel" : ""}" style="background:${v}" aria-label="${label} ${i + 1}"></button>`).join("")}</div></div>`;
-    const i = save.look[k], locked = HOLDER_ONLY[k] === i;
-    return `<div class="pick"><span>${label}</span><div class="stepper"><button type="button" data-step="${k}" data-d="-1" aria-label="Previous ${label}">◀</button><b>${LOOK[k][i]}${locked ? ' <em>holders</em>' : ""}</b><button type="button" data-step="${k}" data-d="1" aria-label="Next ${label}">▶</button></div></div>`;
+    const i = save.look[k], perk = perkFor(k, i), open = unlocked(k, i);
+    const extra = "";
+    const under = k === "tool" ? `<small class="speed">${TOOL_SPEED[i] > 1 ? `Digs ${Math.round((TOOL_SPEED[i] - 1) * 100)}% faster` : "Normal speed"}${perk && perk.pct ? `. Unlocks when you hold ${perk.pct}% of the supply` : ""}</small>` : "";
+    return `<div class="pick"><span>${label}</span><div class="stepper"><button type="button" data-step="${k}" data-d="-1" aria-label="Previous ${label}">◀</button><b>${LOOK[k][i]}${perk ? ` <em class="${open ? "ok" : ""}">${open ? "unlocked" : perk.label}</em>` : ""}${extra}</b><button type="button" data-step="${k}" data-d="1" aria-label="Next ${label}">▶</button></div>${under}</div>`;
   }).join("");
   $("pickers").querySelectorAll("[data-k]").forEach(b => b.onclick = () => { save.look[b.dataset.k] = +b.dataset.i; buildCreator(); });
   $("pickers").querySelectorAll("[data-step]").forEach(b => b.onclick = () => { const k = b.dataset.step, n = LOOK[k].length; save.look[k] = (save.look[k] + +b.dataset.d + n) % n; buildCreator(); });
-  const lockedOn = Object.entries(HOLDER_ONLY).some(([k, v]) => save.look[k] === v);
-  $("createNote").textContent = lockedOn ? "Holder items unlock once your wallet holds the coin. You can preview them now." : "";
+  const lockedOn = Object.keys(LOOK_DEFAULT).some(k => !unlocked(k, save.look[k]));
+  $("createNote").textContent = lockedOn ? (save.look.tool && !unlocked("tool", save.look.tool) ? `Better pickaxes dig faster. Hold ${perkFor("tool", save.look.tool).pct}% of the supply to unlock this one. You can preview it now.` : "Holder items unlock once your wallet holds the coin. You can preview them now.") : "";
   if (document.activeElement !== $("nameIn")) $("nameIn").value = save.name || "";
   showWalletLock();
   $("prevName").textContent = save.name ? "@" + save.name : "";
@@ -900,12 +911,20 @@ async function holdingUsd(wallet) {
   const mint = await solRpc("getAccountInfo", [CFG.CA, { encoding: "base64" }]);
   const ata = PublicKey.findProgramAddressSync([new PublicKey(wallet).toBuffer(), new PublicKey(mint.value.owner).toBuffer(), new PublicKey(CFG.CA).toBuffer()], new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"))[0].toBase58();
   const acc = await solRpc("getAccountInfo", [ata, { encoding: "jsonParsed" }]); const bal = acc.value ? acc.value.data.parsed.info.tokenAmount.uiAmount || 0 : 0;
+  try { const sup = await solRpc("getTokenSupply", [CFG.CA]); const total = sup.value.uiAmount || 1e9; save.holdPct = bal / total * 100; } catch { save.holdPct = bal / 1e9 * 100; }
   const j = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${CFG.CA}`).then(r => r.json()); const pr = (j.pairs || []).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
   return bal * (pr.length ? parseFloat(pr[0].priceUsd) : 0);
 }
+// drop anything the wallet doesn't unlock (it can be previewed in the creator, not used)
+function applyPerks() { for (const k of Object.keys(LOOK_DEFAULT)) if (!unlocked(k, save.look[k])) { if (k === "tool") { let t = save.look.tool; while (t > 0 && !unlocked("tool", t)) t--; save.look.tool = t; } else save.look[k] = 0; } if (me) me.look = save.look; persist(); }
+async function refreshHoldings(announceIt) {
+  if (!save.wallet || !CFG.CA) return; const before = save.look.tool;
+  try { const usd = await holdingUsd(save.wallet); if (usd == null) return; save.holdUsd = usd; applyPerks(); buildCreator();
+    if (announceIt) announce(usd >= CFG.MIN_HOLD_USD ? "You qualify for payouts" : `Hold $${CFG.MIN_HOLD_USD} to get paid`, usd >= CFG.MIN_HOLD_USD ? "#14f195" : "#ffd75e", 300, usd >= CFG.MIN_HOLD_USD ? `You hold $${usd.toFixed(0)} of ${CFG.TICKER} (${(save.holdPct || 0).toFixed(2)}% of supply)` : `Your wallet holds $${usd.toFixed(2)} of ${CFG.TICKER}. You can still play and climb the board`);
+  } catch {} }
 function showWalletLock() { const locked = !!(save.token && save.wallet); $("walletIn").value = save.wallet || ""; $("walletIn").disabled = locked; $("walletNote").textContent = locked ? `Locked to ${save.wallet.slice(0, 4)}…${save.wallet.slice(-4)}. Payouts go here.` : "Payouts go to this wallet. It's locked once you enter."; }
 $("createForm").addEventListener("submit", async e => {
-  e.preventDefault(); for (const [k, v] of Object.entries(HOLDER_ONLY)) if (save.look[k] === v) save.look[k] = 0;
+  e.preventDefault(); save.pendingLook = Object.assign({}, save.look); applyPerks();
   const nm = ($("nameIn").value || "").trim().replace(/^@+/, "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 15), wl = ($("walletIn").value || "").trim(), note = $("createNote");
   if (!nm) { note.textContent = "Enter your X handle. That's how we find you on the board."; return; }
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(wl)) { note.textContent = "Paste your Solana wallet address. That's where payouts go."; return; }
@@ -915,9 +934,10 @@ $("createForm").addEventListener("submit", async e => {
   $("enterBtn").disabled = false;
   if (!res || res.err) { note.textContent = { handle_taken: "That X handle is already locked to a different wallet.", wallet_taken: "That wallet is already locked to a different X handle.", bad_handle: "That doesn't look like an X handle.", bad_wallet: "That doesn't look like a Solana wallet.", net: "Couldn't reach the server. Try again." }[res && res.err] || "Something went wrong. Try again."; return; }
   save.name = res.handle; save.wallet = res.wallet; save.token = res.token; persist(); note.textContent = ""; enter();
-  holdingUsd(wl).then(usd => { if (usd == null) return; save.holdUsd = usd; persist(); setTimeout(() => announce(usd >= CFG.MIN_HOLD_USD ? "You qualify for payouts" : `Hold $${CFG.MIN_HOLD_USD} to get paid`, usd >= CFG.MIN_HOLD_USD ? "#14f195" : "#ffd75e", 300, usd >= CFG.MIN_HOLD_USD ? `Your wallet holds $${usd.toFixed(0)} of ${CFG.TICKER}` : `Your wallet holds $${usd.toFixed(2)} of ${CFG.TICKER}. You can still play and climb the board`), 800); }).catch(() => {});
+  // check holdings, then give back any holder items they picked that their wallet unlocks
+  const wanted = save.pendingLook; refreshHoldings(false).then(() => { if (wanted) { for (const k of Object.keys(LOOK_DEFAULT)) if (unlocked(k, wanted[k])) save.look[k] = wanted[k]; if (me) me.look = save.look; persist(); } setTimeout(() => refreshHoldings(true), 600); });
 });
-const randLook = (r = Math.random) => { const l = {}; for (const k in LOOK_DEFAULT) { let n = LOOK[k].length; if (HOLDER_ONLY[k] === n - 1) n--; l[k] = Math.floor(r() * n); } return l; };
+const randLook = (r = Math.random) => { const l = {}; for (const k in LOOK_DEFAULT) { let i = Math.floor(r() * LOOK[k].length); if (perkFor(k, i)) i = 0; l[k] = i; } return l; };
 $("randBtn").addEventListener("click", () => { save.look = randLook(); buildCreator(); });
 function enter() {
   ac(); startMusic(); $("creator").classList.add("hidden"); document.body.classList.add("ingame");
@@ -933,7 +953,8 @@ $("muteBtn").addEventListener("click", () => setMute(!muted)); setMute(muted);
 buildTextures(); genWorld(); resize();
 if (PROMO) { document.body.classList.add("promo"); keysShown = false; save.name = "barnabas"; save.seen = { coal: 1, iron: 1, gold: 1, sol: 1, relic: 1, rush: 1 }; save.tipOre = 1; save.tutDone = 1; }
 const r0 = mulberry(CFG.SEED + 77); for (let i = 0; i < (PROMO ? 0 : 8); i++) npcs.push(makeNpc(i, r0));
-if (!PROMO) { loadChat(); setInterval(loadChat, 3000); loadRound(); loadBoard(); loadPayouts(); setInterval(() => { loadRound(); loadBoard(); }, 15000); setInterval(loadPayouts, 60000); setInterval(() => { const l = roundLeft(); if (l === 0) setTimeout(() => { loadRound(); loadBoard(); }, 2500); }, 1000); }
+if (!PROMO) { setInterval(() => refreshHoldings(false), 5 * 60 * 1000); if (save.token) refreshHoldings(false);
+  loadChat(); setInterval(loadChat, 3000); loadRound(); loadBoard(); loadPayouts(); setInterval(() => { loadRound(); loadBoard(); }, 15000); setInterval(loadPayouts, 60000); setInterval(() => { const l = roundLeft(); if (l === 0) setTimeout(() => { loadRound(); loadBoard(); }, 2500); }, 1000); }
 buildCreator(); drawPreview();
 if (!PROMO && !save.tutDone) openTut(0);
 cam.x = 0; cam.y = (GROUND - 12) * T;

@@ -18,6 +18,8 @@ Tn.setCaption(() => {
   cap.lines.forEach((l, i) => { const [s, col, sz] = Array.isArray(l) ? l : [l, "#fbefd6", 2]; Tn.text(s, VW / 2, y0 + i * 22, col, sz || 2, "center"); });
   g.globalAlpha = 1;
 });
+function staged(lines, gap = 34, y0 = 70, dark = .62) { overlay = t => { g.fillStyle = `rgba(4,4,10,${Math.max(dark, 1 - t / 50)})`; g.fillRect(0, 0, VW, VH);
+  let y = y0; lines.forEach(([s, col, sz], i) => { const k = Math.min(1, Math.max(0, (t - i * gap) / 10)); if (k) { g.globalAlpha = k; Tn.text(s, VW / 2, y - (1 - k) * 6, col, sz, "center"); g.globalAlpha = 1; } y += sz * 7 + (sz >= 3 ? 16 : 12); }); }; }
 function makeMe(look) { const m = Tn.newChar("you", look, false); m.name = "barnabas"; Tn.save.name = "barnabas"; return m; }
 const r = Tn.mulberry(99);
 function addNpcs(n) { Tn.npcs.length = 0; for (let i = 0; i < n; i++) Tn.npcs.push(Tn.makeNpc(i, r)); }
@@ -39,32 +41,36 @@ window.__townScene = {
     const m = Tn.me; m.x = 120 * T; m.y = 70 * T; m.carried = 0; m.carryCount = 0;
     Tn.cam.x = m.x - VW / 2; Tn.cam.y = m.y - VH / 2; Tn.setCamLock(true);
     overlay = t => { g.fillStyle = `rgba(4,4,10,${Math.max(.55, 1 - t / 60)})`; g.fillRect(0, 0, VW, VH); };
-    caption([["WE'RE IN A BEAR MARKET.", "#fbefd6", 3]], { y: 100, band: false });
+    staged([["WE'RE IN A BEAR MARKET.", "#fbefd6", 3], ["THERE'S NOTHING TO BUY.", "#fbefd6", 3], ["THERE ARE NO RUNNERS.", "#ff5a6e", 3]], 38, 72);
     window.__introT = 0;
   },
-  intro2() { caption([["WE'RE IN A BEAR MARKET.", "#fbefd6", 3], ["", "#fff", 1], ["NOTHING TO BUY.", "#e0485c", 3]], { y: 92, band: false }); },
+  pitch() {
+    clearKeys(); addNpcs(6); Tn.npcs.forEach((n, i) => { n.x = (8 + i * 8) * T; n.y = (W.GROUND - 2) * T; n.brain.state = "town"; n.brain.t = 9999; });
+    const m = Tn.me; m.x = 30 * T; m.y = (W.GROUND - 2) * T; Tn.cam.x = 2 * T; Tn.cam.y = (W.GROUND - 12) * T; Tn.setCamLock(true);
+    staged([["SO HOW ABOUT A P2E GAME", "#f2c14e", 2], ["WHERE WE ALL MAKE MONEY", "#f2c14e", 2], ["AND HAVE FUN IN THE BEAR?", "#14f195", 2]], 30, 92);
+  },
   town() {
     clearKeys(); addNpcs(9);
     Tn.npcs.forEach((n, i) => { n.x = (6 + i * 6) * T; n.y = (W.GROUND - 2) * T; n.brain.state = "town"; n.brain.t = 9999; n.brain.wander = (6 + ((i * 13) % 52)) * T; if (i % 3 === 0) n.emote = { s: ["GM", "LFG", "WAGMI"][i % 3], life: 200 }; });
     const m = Tn.me; m.x = 30 * T; m.y = (W.GROUND - 2) * T;
     Tn.cam.x = 0; Tn.cam.y = (W.GROUND - 12) * T; Tn.setCamLock(true); window.__pan = 0.9;
-    caption([["SO WE BUILT A TOWN.", "#f2c14e", 3]], { y: 40 });
+    caption([["WELCOME TO TRENCHTOWN", "#f2c14e", 3]], { y: 34 });
   },
   pan() { Tn.cam.x += window.__pan; },
   chars() {
     clearKeys(); addNpcs(0);
-    const looks = [{ skin: 1, hair: 1, face: 0, outfit: 1, shirt: 0, hat: 0, hatCol: 0, tool: 0 }, { skin: 3, hair: 4, face: 1, outfit: 2, shirt: 1, hat: 1, hatCol: 2, tool: 1 }, { skin: 4, hair: 3, face: 2, outfit: 4, shirt: 2, hat: 6, hairCol: 5, tool: 2 }, { skin: 2, hair: 2, face: 3, outfit: 3, shirt: 9, hat: 3, hatCol: 4, tool: 0 }, { skin: 5, hair: 1, face: 4, outfit: 0, shirt: 7, hat: 4, hatCol: 7, tool: 1 }, { skin: 0, hair: 2, hairCol: 3, face: 5, outfit: 1, shirt: 3, hat: 7, tool: 3 }];
+    const looks = [{ skin: 1, hair: 1, face: 0, outfit: 1, shirt: 0, hat: 0, hatCol: 0, tool: 0 }, { skin: 3, hair: 4, face: 1, outfit: 2, shirt: 1, hat: 1, hatCol: 2, tool: 1 }, { skin: 4, hair: 3, face: 2, outfit: 4, shirt: 2, hat: 6, hairCol: 5, tool: 2 }, { skin: 2, hair: 2, face: 3, outfit: 3, shirt: 9, hat: 3, hatCol: 4, tool: 0 }, { skin: 5, hair: 1, face: 4, outfit: 0, shirt: 7, hat: 4, hatCol: 7, tool: 1 }, { skin: 0, hair: 2, hairCol: 3, face: 5, outfit: 1, shirt: 3, hat: 7, tool: 4 }];
     looks.forEach((l, i) => { const n = Tn.makeNpc(i, r); n.look = Object.assign({ skin: 1, hair: 1, hairCol: 0, face: 0, outfit: 0, shirt: 0, pants: 0, packCol: 0, hat: 0, hatCol: 0, tool: 0 }, l); n.x = (23 + i * 2.6) * T; n.y = (W.GROUND - 2) * T; n.brain = { state: "idle" }; n.emote = i === 5 ? { s: "HOLDER", life: 999 } : null; Tn.npcs.push(n); });
     const m = Tn.me; m.x = 10 * T;
     Tn.cam.x = 23 * T - 60; Tn.cam.y = (W.GROUND - 9) * T; Tn.setCamLock(true);
-    caption([["PICK YOUR TRENCHER", "#f2c14e", 3], ["SKINS, HATS AND A CROWN FOR HOLDERS", "#fbefd6", 1]], { y: 36 });
+    caption([["MAKE YOUR TRENCHER", "#f2c14e", 3], ["HATS, OUTFITS, PICKAXES", "#fbefd6", 2]], { y: 30 });
   },
   shaft() {
     clearKeys(); addNpcs(0);
     const m = Tn.me; m.x = W.SHAFT * T + 3; m.y = (W.surf[W.SHAFT] - 2) * T; m.carried = 0; m.carryCount = 0; m.face = 1;
     Tn.cam.x = m.x - VW / 2; Tn.cam.y = m.y - VH / 2; Tn.setCamLock(false);
     window.__shaftT = 0;
-    caption([["DIG DOWN FROM THE MINE SHAFT", "#f2c14e", 2], ["CLIMB OUT ANY TIME AND HEAD BACK TO TOWN", "#fbefd6", 1]], { y: 24 });
+    caption([["CLIMB DOWN THE MINE SHAFT", "#f2c14e", 3], ["AND START DIGGING", "#fbefd6", 2]], { y: 24 });
   },
   shaftTick() { window.__shaftT++; if (window.__shaftT === 10) K.KeyD = true; if (window.__shaftT === 26) { K.KeyD = false; K.KeyS = true; } },
   dig() {
@@ -75,7 +81,7 @@ window.__townScene = {
     for (let y = 54; y < 64; y++) { if (W.at(x, y) === 14 || W.at(x, y) === 15) W.setTile(x, y, 3); }
     K.KeyS = true; K.KeyF = true; Tn.setCamLock(false);
     Tn.cam.x = m.x - VW / 2; Tn.cam.y = m.y - VH / 2;
-    caption([["EVERY ORE IS WORTH GOLD", "#f2c14e", 2], ["THE DEEPER YOU DIG, THE BETTER IT GETS", "#fbefd6", 1]], { y: 24 });
+    caption([["EVERY ORE IS WORTH GOLD", "#f2c14e", 3], ["DEEPER ORE IS WORTH MORE", "#fbefd6", 2]], { y: 22 });
     const tiles = Tn.TEX; window.__digT = 0;
     overlay = t => { const x0 = VW - 116, y0 = 64; g.fillStyle = "rgba(8,9,16,.82)"; g.fillRect(x0 - 6, y0 - 8, 116, 116); g.strokeStyle = "#353b55"; g.strokeRect(x0 - 5.5, y0 - 7.5, 115, 115);
       Tn.ORE_INFO.slice(0, 5).forEach((o, i) => { const y = y0 + i * 21, k = Math.min(1, Math.max(0, (t - 10 - i * 6) / 8)); g.globalAlpha = k; g.drawImage(tiles[o.tile], x0, y); Tn.text(o.k === "sol" ? "SOL" : o.k.toUpperCase(), x0 + 22, y + 4, o.col, 1); Tn.text(`${o.val}`, x0 + 100, y + 4, "#ffd75e", 1, "right"); g.globalAlpha = 1; }); };
@@ -87,7 +93,7 @@ window.__townScene = {
     for (let xx = x - 4; xx <= x + 4; xx++) W.setTile(xx, y, 3);
     [[x + 6, y - 4, 8], [x + 7, y - 4, 8], [x - 7, y + 3, 9], [x + 3, y + 5, 8], [x - 3, y - 7, 7], [x + 9, y + 2, 9], [x - 9, y - 2, 8], [x + 1, y + 8, 10]].forEach(([a, b, t]) => W.setTile(a, b, t));
     Tn.cam.x = m.x - VW / 2; Tn.cam.y = m.y - VH / 2; Tn.setCamLock(true); window.__scanT = 0;
-    caption([["CAN'T SEE ANYTHING? SCAN", "#9ff0ff", 2], ["SHOWS EVERY ORE NEAR YOU THROUGH THE DARK", "#fbefd6", 1]], { y: 24 });
+    caption([["CAN'T SEE? PRESS SCAN", "#9ff0ff", 3], ["IT SHOWS THE ORE AROUND YOU", "#fbefd6", 2]], { y: 22 });
   },
   scanTick() { if (++window.__scanT === 18) Tn.scan(); },
   rug() {
@@ -99,7 +105,7 @@ window.__townScene = {
     const thief = Tn.makeNpc(3, r); thief.name = "Jeetbuster"; thief.x = (x - 8) * T; thief.y = y * T - 24; thief.brain = { state: "dig", goal: null, t: 0 }; Tn.npcs.push(thief);
     Tn.cam.x = (x - 3) * T - VW / 2; Tn.cam.y = m.y - VH / 2 + 10; Tn.setCamLock(true);
     K.KeyF = true; window.__rugT = 0;
-    caption([["CARRY IT AND YOU RISK IT", "#f2c14e", 3], ["RUGS AND GAS MAKE YOU DROP YOUR BAG. ANYONE CAN GRAB IT", "#fbefd6", 1]], { y: 26 });
+    caption([["WATCH OUT FOR RUGS", "#ff5a6e", 3], ["YOU DROP YOUR BAG. ANYONE CAN GRAB IT", "#fbefd6", 2]], { y: 22 });
   },
   rugTick() { window.__rugT++; if (window.__rugT === 20) K.KeyF = false; },
   rush() {
@@ -113,12 +119,12 @@ window.__townScene = {
     Tn.cam.x = cx * T - VW / 2; Tn.cam.y = cy * T - VH / 2; Tn.setCamLock(true);
     window.__rushCap = 0;
   },
-  rushCap() { caption([["GOLD RUSH EVERY 15 MINUTES", "#ffd54a", 2], ["A GIANT VEIN APPEARS. FIRST ONE THERE TAKES THE MOST", "#fbefd6", 1]], { y: VH - 46 }); },
+  rushCap() { caption([["GOLD RUSH EVERY 15 MINUTES", "#ffd54a", 3], ["GET THERE FIRST", "#fbefd6", 2]], { y: VH - 56 }); },
   bank() {
     clearKeys(); addNpcs(4); Tn.npcs.forEach((n, i) => { n.x = (40 + i * 5) * T; n.y = (W.GROUND - 2) * T; n.brain.state = "town"; n.brain.t = 9999; });
     const m = Tn.me; m.x = 13 * T; m.y = (W.GROUND - 2) * T; m.carried = 124; m.carryCount = 20; m.face = -1;
     Tn.cam.x = 0; Tn.cam.y = (W.GROUND - 10) * T; Tn.setCamLock(true);
-    caption([["BANK IT AT THE VAULT", "#f2c14e", 3], ["ONLY BANKED GOLD COUNTS FOR TODAY'S TOP 10", "#fbefd6", 1]], { y: 26 });
+    caption([["BANK IT AT THE VAULT", "#f2c14e", 3], ["ONLY BANKED GOLD COUNTS", "#fbefd6", 2]], { y: 22 });
     window.__bankT = 0;
   },
   bankTick() { if (++window.__bankT === 30) Tn.bank(); },
@@ -133,7 +139,11 @@ window.__townScene = {
         Tn.text(`${i + 1}. ${nm}`, x, y, i < 3 ? "#f2c14e" : "#fbefd6", 1); Tn.text(`${v}`, x + 182, y, "#14f195", 1, "right");
         Tn.text(`${[25, 18, 13, 10, 8, 7, 6, 5, 4, 4][i]}%`, x + 236, y, "#9945ff", 1); g.globalAlpha = 1; });
     };
-    caption([["HALF OF CREATOR FEES GO TO THE TOP 10", "#14f195", 2], ["LAUNCH DAY: PAID EVERY ROUND. THEN DAILY AT 6PM GMT", "#fbefd6", 1]], { y: VH - 44 });
+    caption([["50% OF CREATOR FEES", "#14f195", 3], ["GO TO THE TOP 10 DIGGERS", "#fbefd6", 2]], { y: VH - 56 });
+  },
+  payouts() {
+    clearKeys(); addNpcs(0); const m = Tn.me; m.x = 34 * T; m.y = (W.GROUND - 2) * T; Tn.cam.x = 4 * T; Tn.cam.y = (W.GROUND - 12) * T; Tn.setCamLock(true);
+    staged([["LAUNCH DAY", "#f2c14e", 4], ["FIRST PAYOUT: 5 MINUTES AFTER LAUNCH", "#14f195", 2], ["THEN EVERY 10 MINUTES FOR 2 HOURS", "#fbefd6", 2], ["THEN EVERY 30 MINUTES", "#fbefd6", 2], ["FROM TOMORROW: ONE BIG PAYOUT", "#ffd75e", 2], ["EVERY DAY AT 6PM GMT", "#ffd75e", 2]], 26, 30, .86);
   },
   land() {
     overlay = null; clearKeys(); addNpcs(3);
@@ -148,8 +158,8 @@ window.__townScene = {
     overlay = t => { g.fillStyle = `rgba(6,6,14,${Math.min(.82, t / 20)})`; g.fillRect(0, 0, VW, VH);
       const k = Math.min(1, t / 14); g.globalAlpha = k;
       Tn.text("TRENCHTOWN", VW / 2 + 2, 92 + 2, "#6a3d10", 6, "center", false); Tn.text("TRENCHTOWN", VW / 2, 92, "#f2c14e", 6, "center", false);
-      Tn.text("DIG THE BEAR MARKET", VW / 2, 150, "#fbefd6", 2, "center");
-      if (t > 20) Tn.text("FREE TO PLAY - HOLD $25 TO GET PAID", VW / 2, 182, "#14f195", 1, "center"); if (t > 34) Tn.text("GREATERFOOLTHEORY.FUN/TRENCHTOWN", VW / 2, 200, "#ffd75e", 1, "center");
+      Tn.text("DIG THE BEAR MARKET", VW / 2, 146, "#fbefd6", 2, "center");
+      if (t > 16) Tn.text("FREE TO PLAY. HOLD $25 TO GET PAID.", VW / 2, 178, "#14f195", 2, "center"); if (t > 30) Tn.text("GREATERFOOLTHEORY.FUN/TRENCHTOWN", VW / 2, 206, "#ffd75e", 2, "center");
       g.globalAlpha = 1; };
   },
 };
